@@ -276,6 +276,7 @@ body:not(.ready) .hero-inner { visibility: hidden; }
     transition: opacity .6s, background .6s;
 }
 .omnibar.focus .omnibar-glow, .omnibar:not([data-platform="none"]) .omnibar-glow { opacity: .75; }
+.omnibar:has(#url-input:focus-visible) { outline: 2px solid var(--acc2); outline-offset: 3px; }
 .omnibar.focus { box-shadow: 0 30px 90px -26px color-mix(in srgb, var(--acc1) 50%, rgba(0,0,0,.7)), inset 0 1px 0 rgba(255,255,255,.08); }
 
 .omnibar[data-platform="youtube"] { --acc1: #FF2D4F; --acc2: #FF8A5C; }
@@ -348,7 +349,7 @@ body:has(.omnibar[data-platform="facebook"]) { --acc1: #0866FF; --acc2: #47A3FF;
 .omnibar-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 10px 2px 14px;
-    font-size: .84rem; color: var(--text-3);
+    font-size: .84rem; color: var(--text-2);
 }
 .detect-label { transition: color .3s; }
 .omnibar[data-platform="invalid"] .detect-label { color: var(--text-2); }
@@ -428,7 +429,7 @@ body:has(.omnibar[data-platform="facebook"]) { --acc1: #0866FF; --acc2: #47A3FF;
 
 /* Exemples */
 .platform-row { margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.platform-row-label { font-size: .88rem; color: var(--text-3); }
+.platform-row-label { font-size: .88rem; color: var(--text-2); text-shadow: 0 0 10px var(--night), 0 0 4px var(--night); }
 .demo-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .demo-chip {
     display: inline-flex; align-items: center; gap: 12px;
@@ -448,7 +449,7 @@ body:has(.omnibar[data-platform="facebook"]) { --acc1: #0866FF; --acc2: #47A3FF;
 .demo-chip[data-platform="tiktok"] .plogo { background: #000; }
 .demo-text { display: flex; flex-direction: column; line-height: 1.25; }
 .demo-text strong { font-weight: 500; font-size: .92rem; }
-.demo-text small { font-size: .78rem; color: var(--text-3); }
+.demo-text small { font-size: .78rem; color: var(--text-2); }
 .demo-chip:hover { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--line-strong); transform: translateY(-2px); }
 .demo-chip:hover .plogo { transform: rotate(-8deg) scale(1.08); }
 .demo-chip.lit { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc1) 70%, transparent), 0 10px 30px -14px var(--acc1); background: rgba(255,255,255,.06); }
@@ -719,12 +720,12 @@ body:has(.omnibar[data-platform="facebook"]) { --acc1: #0866FF; --acc2: #47A3FF;
 .reading:dir(rtl), .reading[dir="rtl"] { font-size: clamp(1.2rem, 1.7vw, 1.38rem); line-height: 2; }
 .reading .para { margin: 0 0 1.25em; text-wrap: pretty; }
 .reading .para:first-child::first-letter {
-    font-size: 3.3em; float: left; line-height: .9; padding: .06em .1em 0 0;
+    font-size: 3.3em; float: left; line-height: .9; padding: .06em .03em 0 0;
     font-weight: 500; color: var(--ink);
 }
 .reading:dir(rtl) .para:first-child::first-letter { float: none; font-size: inherit; padding: 0; }
 .reading .line { border-radius: 4px; transition: opacity .3s, background .3s; }
-.reading .line:hover { background: rgba(21,26,62,.05); }
+@media (hover: hover) { .reading .line:hover { background: rgba(21,26,62,.05); } }
 .reading.lines .line { display: block; padding: 2px 0; }
 .reading.lines .para { padding-inline-start: 16px; border-inline-start: 2px solid var(--paper-2); }
 .reading.lines .para:first-child::first-letter { font-size: inherit; float: none; padding: 0; font-weight: inherit; }
@@ -1271,9 +1272,9 @@ a.ts:hover { background: var(--ink); color: var(--paper); }
 .footer-logos { display: inline-flex; gap: 10px; }
 .footer-logos .plogo { width: 20px; height: 20px; }
 .footer-badges { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.footer-badges a { display: inline-block; border-radius: 10px; opacity: .85; transition: opacity .25s, transform .25s; }
-.footer-badges a:hover { opacity: 1; transform: translateY(-2px); }
-.footer-badges img { display: block; height: 44px; width: auto; }
+.footer-badges a { display: inline-block; border-radius: 8px; opacity: .55; filter: saturate(.6); transition: opacity .25s, filter .25s, transform .25s; }
+.footer-badges a:hover, .footer-badges a:focus-visible { opacity: 1; filter: none; transform: translateY(-2px); }
+.footer-badges img { display: block; height: 30px; width: auto; }
 .site-footer h2 { margin: 4px 0 14px; font-size: .82rem; font-weight: 500; color: var(--text-3); }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .site-footer nav a { color: var(--text-2); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: color .2s; }
@@ -1797,4 +1798,30 @@ body.page-static { background: radial-gradient(1000px 600px at 50% -10%, #1A2263
     .site-footer ul { gap: 4px; }
     .site-footer nav a { min-height: 40px; }
     .desktop-app-other a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Menu Traduire : langues du site, puis « Autres langues » */
+.translate-menu:not(.expanded) .tr-more:not(:has(.current)) { display: none; }
+.translate-menu.expanded .tr-more-toggle { display: none; }
+.tr-more-toggle { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+
+/* Étiquette « Exemple de démonstration » sur la carte du résultat */
+.media-sample {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+    margin: 12px 0 0; padding: 3px 10px; border-radius: 999px;
+    background: color-mix(in srgb, var(--acc2) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc2) 40%, transparent);
+    color: var(--text); font-size: .78rem; font-weight: 500;
+}
+
+/* Pied de la barre de saisie (ordinateur) : texte de détection à gauche, langue + Réglages sur une ligne */
+@media (min-width: 721px) {
+    .omnibar-foot .detect-label { flex: 1 1 auto; min-width: 0; }
+    .foot-actions { flex: none; flex-wrap: nowrap; }
+    .lang-pick select { max-width: 240px; }
+}
+
+/* Texte d'accueil moins long à parcourir : caractéristiques sur 3 colonnes sur grand écran */
+@media (min-width: 1021px) {
+    .seo-features { grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
 }

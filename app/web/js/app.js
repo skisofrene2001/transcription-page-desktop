@@ -314,6 +314,32 @@
         const input = $('#url-input');
         const clear = $('#btn-clear');
 
+        // Téléphone : texte d'exemple court (l'adresse complète serait coupée)
+        if (window.matchMedia('(max-width: 480px)').matches) {
+            input.dataset.i18nPh = 'input.phShort';
+            input.placeholder = t('input.phShort');
+        }
+        // Ordinateur : le champ est prêt à recevoir le lien dès l'arrivée
+        // (après l'animation d'entrée, sinon le champ encore masqué refuse le focus)
+        if (window.matchMedia('(pointer: fine) and (min-width: 1024px)').matches && !location.hash) {
+            setTimeout(() => {
+                if (document.activeElement === document.body && scrollY < 200) input.focus({ preventScroll: true });
+            }, 1200);
+        }
+        // Ctrl/Cmd+V n'importe où sur la page : le lien va dans le champ
+        document.addEventListener('paste', (e) => {
+            const el = document.activeElement;
+            if (el && (/input|textarea|select/i.test(el.tagName) || el.isContentEditable)) return;
+            if (state.busy) return;
+            const text = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
+            if (!text) return;
+            e.preventDefault();
+            input.value = text;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus({ preventScroll: true });
+            input.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+        });
+
         input.addEventListener('input', () => {
             clearOmniError();
             clear.hidden = !input.value;
@@ -690,7 +716,6 @@
             const data = await res.json();
             await finish(true);
             showResult(data, url);
-            saveHistory(data, url);
             applyUsage();
             fx('success');
             toast(t('toast.sample'));
@@ -745,6 +770,9 @@
                 ? t('media.langVar', { l: langName(data.language), v })
                 : t('media.lang', { l: langName(data.language) });
         }
+
+        // Exemple : étiquette visible tant qu'il est affiché
+        $('#media-sample').hidden = !isDemoUrl(url);
 
         const link = $('#media-link');
         const href = meta.webpage_url || (!isDemoUrl(url) ? url : '');
@@ -1468,6 +1496,18 @@
 
         // Traduction
         $$('#translate-menu [data-tr]').forEach((b) => b.addEventListener('click', () => { closeMenus(); translateTo(b.dataset.tr); }));
+        // Les 3 langues du site d'abord (celle de la page en tête), les autres derrière « Autres langues »
+        const trMenu = $('#translate-menu');
+        const pageLang = (document.documentElement.lang || 'fr').slice(0, 2);
+        const mine = $(`#translate-menu [data-tr="${pageLang}"]`);
+        const orig = $('#translate-menu [data-tr="orig"]');
+        if (mine && orig) orig.closest('li').after(mine.closest('li'));
+        $('#tr-more-btn').addEventListener('click', () => {
+            const open = !trMenu.classList.contains('expanded');
+            trMenu.classList.toggle('expanded', open);
+            $('#tr-more-btn').setAttribute('aria-expanded', open);
+            if (open) { const f = $('#translate-menu .tr-more button'); if (f) f.focus(); }
+        });
         $('#btn-bilingual').addEventListener('click', () => {
             state.bilingual = !state.bilingual;
             fx('click');
@@ -1633,7 +1673,7 @@
             });
             menu.addEventListener('click', (e) => e.stopPropagation());
             menu.addEventListener('keydown', (e) => {
-                const items = $$('button', menu);
+                const items = $$('button', menu).filter((el) => el.offsetParent !== null);
                 const i = items.indexOf(document.activeElement);
                 if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
                 if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
@@ -1831,9 +1871,13 @@
 
     function openDrawer(open) {
         const d = $('#drawer');
+        const wasOpen = d.classList.contains('open');
         d.classList.toggle('open', open);
         $('#drawer-scrim').classList.toggle('open', open);
-        d.setAttribute('aria-hidden', !open);
+        // Fermé : hors du clavier et des lecteurs d'écran ; ouvert : le reste de la page est mis en retrait
+        d.inert = !open;
+        ['main', '.topbar', '.site-footer'].forEach((sel) => { const el = $(sel); if (el) el.inert = open; });
+        if (!open && wasOpen) $('#btn-history').focus({ preventScroll: true });
         if (open) {
             renderHistory();
             if (hasGsap() && !reduceMotion) gsap.fromTo('#history-list > *', { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.04, duration: 0.45, delay: 0.15, ease: 'power3.out' });
@@ -1845,6 +1889,15 @@
         $('#btn-history').addEventListener('click', () => { fx('click'); openDrawer(true); });
         $('#btn-drawer-close').addEventListener('click', () => openDrawer(false));
         $('#drawer-scrim').addEventListener('click', () => openDrawer(false));
+        // Tab reste dans le tiroir tant qu'il est ouvert
+        $('#drawer').addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab') return;
+            const items = $$('button, a[href], input, select, textarea', $('#drawer')).filter((el) => !el.disabled && el.offsetParent !== null);
+            if (!items.length) return;
+            const first = items[0], last = items[items.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        });
         const clearBtn = $('#btn-history-clear');
         let clearTimer = null;
         const resetClear = () => {

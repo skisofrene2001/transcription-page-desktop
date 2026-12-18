@@ -43,7 +43,7 @@
     <script src="/config.js"></script>
 
     <link rel="stylesheet" href="/css/animations.css?v=1ad3b30786">
-    <link rel="stylesheet" href="/css/style.css?v=f6011441a0">
+    <link rel="stylesheet" href="/css/style.css?v=7f2cf12d1a">
 
     <script src="/js/vendor/three.min.js" defer></script>
     <script src="/js/vendor/gsap.min.js" defer></script>
@@ -252,6 +252,7 @@
                         <span class="media-badge" id="media-badge"><span class="plogo" id="media-logo"></span><span id="media-platform"></span></span>
                         <span class="media-duration" id="media-duration">--:--</span>
                     </div>
+                    <span class="media-sample" id="media-sample" hidden data-i18n="media.sample">Demo example</span>
                     <h2 class="media-title" id="media-title" dir="auto"></h2>
                     <p class="media-author" id="media-author" dir="auto"></p>
                     <p class="media-lang" id="media-lang" hidden></p>
@@ -264,7 +265,7 @@
                         <div class="stat"><dt data-i18n="stat.words">Words</dt><dd><span id="stat-words" class="num">0</span></dd></div>
                         <div class="stat"><dt data-i18n="stat.read">Reading</dt><dd><span id="stat-read" class="num">0</span> <small data-i18n="unit.min">min</small></dd></div>
                         <div class="stat"><dt data-i18n="stat.wpm">Pace</dt><dd><span id="stat-wpm" class="num">0</span> <small data-i18n="unit.wpm">words/min</small></dd></div>
-                        <div class="stat"><dt data-i18n="stat.time">Processing</dt><dd><span id="stat-time" class="num">0</span> <small>s</small></dd></div>
+                        <div class="stat"><dt data-i18n="stat.time">Processing</dt><dd><span id="stat-time" class="num">0</span> <small data-i18n="unit.s">s</small></dd></div>
                     </dl>
 
                     <button class="outline-btn" id="btn-new">
@@ -310,18 +311,19 @@
                                     <li><button role="menuitem" data-tr="en"><span class="fmt">EN</span><span class="menu-label">English</span></button></li>
                                     <li><button role="menuitem" data-tr="fr"><span class="fmt">FR</span><span class="menu-label">Français</span></button></li>
                                     <li><button role="menuitem" data-tr="ar"><span class="fmt">AR</span><span class="menu-label">العربية</span></button></li>
-                                    <li><button role="menuitem" data-tr="es"><span class="fmt">ES</span><span class="menu-label">Español</span></button></li>
-                                    <li><button role="menuitem" data-tr="de"><span class="fmt">DE</span><span class="menu-label">Deutsch</span></button></li>
-                                    <li><button role="menuitem" data-tr="it"><span class="fmt">IT</span><span class="menu-label">Italiano</span></button></li>
-                                    <li><button role="menuitem" data-tr="pt"><span class="fmt">PT</span><span class="menu-label">Português</span></button></li>
-                                    <li><button role="menuitem" data-tr="tr"><span class="fmt">TR</span><span class="menu-label">Türkçe</span></button></li>
-                                    <li><button role="menuitem" data-tr="ru"><span class="fmt">RU</span><span class="menu-label">Русский</span></button></li>
-                                    <li><button role="menuitem" data-tr="zh"><span class="fmt">ZH</span><span class="menu-label">中文</span></button></li>
-                                    <li><button role="menuitem" data-tr="ja"><span class="fmt">JA</span><span class="menu-label">日本語</span></button></li>
-                                    <li><button role="menuitem" data-tr="ko"><span class="fmt">KO</span><span class="menu-label">한국어</span></button></li>
-                                    <li><button role="menuitem" data-tr="hi"><span class="fmt">HI</span><span class="menu-label">हिन्दी</span></button></li>
-                                    <li><button role="menuitem" data-tr="id"><span class="fmt">ID</span><span class="menu-label">Bahasa Indonesia</span></button></li>
-                                    <li><button role="menuitem" data-tr="nl"><span class="fmt">NL</span><span class="menu-label">Nederlands</span></button></li>
+                                    <li class="tr-more-toggle"><button role="menuitem" id="tr-more-btn" aria-expanded="false"><span class="ico" data-icon="globe"></span><span class="menu-label" data-i18n="tr.more">More languages</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="es"><span class="fmt">ES</span><span class="menu-label">Español</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="de"><span class="fmt">DE</span><span class="menu-label">Deutsch</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="it"><span class="fmt">IT</span><span class="menu-label">Italiano</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="pt"><span class="fmt">PT</span><span class="menu-label">Português</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="tr"><span class="fmt">TR</span><span class="menu-label">Türkçe</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="ru"><span class="fmt">RU</span><span class="menu-label">Русский</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="zh"><span class="fmt">ZH</span><span class="menu-label">中文</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="ja"><span class="fmt">JA</span><span class="menu-label">日本語</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="ko"><span class="fmt">KO</span><span class="menu-label">한국어</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="hi"><span class="fmt">HI</span><span class="menu-label">हिन्दी</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="id"><span class="fmt">ID</span><span class="menu-label">Bahasa Indonesia</span></button></li>
+                                    <li class="tr-more"><button role="menuitem" data-tr="nl"><span class="fmt">NL</span><span class="menu-label">Nederlands</span></button></li>
                                 </ul>
                             </div>
                             <div class="menu-wrap">
@@ -551,7 +553,7 @@
 
     <!-- ============ Historique ============ -->
     <div class="drawer-scrim" id="drawer-scrim"></div>
-    <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" inert>
         <div class="drawer-head">
             <h2 id="drawer-title" data-i18n="history.title">History</h2>
             <button class="text-btn" id="btn-history-clear" data-i18n="history.clear">Clear all</button>
@@ -583,13 +585,13 @@
     </div>
 
     <script src="/js/icons.js?v=f535f21a16" defer></script>
-    <script src="/js/i18n-dict.js?v=70cb7fb227" defer></script>
+    <script src="/js/i18n-dict.js?v=5f1c216f1d" defer></script>
     <script src="/js/i18n.js?v=b37e87804e" defer></script>
     <script src="/js/site.js?v=01e87e74ca" defer></script>
     
     <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
     <script src="/js/three-bg.js?v=ba913f4666" defer></script>
-    <script src="/js/app.js?v=433b75dda7" defer></script>
+    <script src="/js/app.js?v=e6975b910c" defer></script>
     
     <script src="/desktop.js" defer></script>
 </body>
