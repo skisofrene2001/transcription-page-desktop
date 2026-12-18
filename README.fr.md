@@ -32,6 +32,18 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer.
 - **macOS** : ouvrez le `.dmg`, glissez l'application dans *Applications*. Au premier lancement : clic droit → *Ouvrir* → *Ouvrir*. Si macOS dit que l'application est « endommagée » : `xattr -cr "/Applications/transcription.page.app"` dans le Terminal.
 - **Linux** : décompressez, lancez `./transcription-page` (l'outil s'ouvre dans votre navigateur et s'arrête quand vous fermez l'onglet). `./installer.sh` l'ajoute au menu des applications.
 
+### En ligne de commande
+
+```bash
+# macOS (Homebrew)
+brew tap skisofrene2001/transcription-page https://github.com/skisofrene2001/transcription-page-desktop
+brew install --cask skisofrene2001/transcription-page/transcription-page
+
+# Windows (Scoop)
+scoop bucket add transcription-page https://github.com/skisofrene2001/transcription-page-desktop
+scoop install transcription-page/transcription-page
+```
+
 ## Clé Groq (gratuite, facultative, recommandée)
 
 Sans clé, la reconnaissance vocale tourne **sur votre ordinateur** (Whisper, plus lent ; le modèle est téléchargé la première fois).

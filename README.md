@@ -35,6 +35,18 @@
 | macOS 11+ (Apple Silicon) | `…-macos-arm64.dmg` |
 | Linux (64-bit) | `…-linux-x64.tar.gz` |
 
+Or install it from a terminal:
+
+```bash
+# macOS (Homebrew)
+brew tap skisofrene2001/transcription-page https://github.com/skisofrene2001/transcription-page-desktop
+brew install --cask skisofrene2001/transcription-page/transcription-page
+
+# Windows (Scoop)
+scoop bucket add transcription-page https://github.com/skisofrene2001/transcription-page-desktop
+scoop install transcription-page/transcription-page
+```
+
 FFmpeg and the speech engine are included. The Whisper model is downloaded the first time it is needed.
 
 The app is not code-signed yet, so your system will warn you on first launch:
