@@ -1,8 +1,11 @@
 cask "transcription-page" do
-  version "1.0.5"
-  sha256 "9de93ba9cad2fdfd04124bc4ee7bff445ee95312b13985094a8e32d5292d95a8"
+  arch arm: "arm64", intel: "x64"
 
-  url "https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v#{version}/transcription-page-#{version}-macos-arm64.dmg"
+  version "1.1.0"
+  sha256 arm:   "d8a30a3130aa1d281d4d498828aad78610e909dd8218d6f1a681a660165f8e58",
+         intel: "cdad40ffeb0677ed3341701424ec08c67319e92a190057c247bca2223075ea16"
+
+  url "https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v#{version}/transcription-page-#{version}-macos-#{arch}.dmg"
   name "transcription.page"
   desc "Turn YouTube, Instagram, TikTok and Facebook videos into text"
   homepage "https://transcription.page/"
@@ -11,8 +14,6 @@ cask "transcription-page" do
     url :url
     strategy :github_latest
   end
-
-  depends_on arch: :arm64
 
   app "transcription.page.app"
 
