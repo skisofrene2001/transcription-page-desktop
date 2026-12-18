@@ -100,9 +100,23 @@ jobs:
           name: transcription-page-${{ matrix.name }}
           path: release/*
 
-      - name: Publication de la version
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  publish:
+    # Une seule publication, avec les notes de packaging/release-notes.md, une fois les 3 systemes construits
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
+          path: release
+          merge-multiple: true
+      - name: Notes de version
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          sed "s/{VERSION}/$V/g" packaging/release-notes.md > notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: transcription.page ${{ github.ref_name }}
+          body_path: notes.md
           files: release/*
-          generate_release_notes: true
