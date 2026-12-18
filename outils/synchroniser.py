@@ -109,6 +109,8 @@ def transform(html: str, lang: str) -> str:
     # Aucune mesure d'audience ni bandeau cookies
     html = re.sub(r'\s*<script src="/js/analytics\.js[^"]*"></script>', "", html)
     html = cut(html, '<div class="consent" id="consent"', "</div>\n    </div>")
+    # Lien "Application PC" du site : inutile dans l'application elle-meme
+    html = cut(html, '<a class="icon-btn" id="btn-app"', "</a>")
     # Pages SEO et cas d'usage : absents de l'application
     html = cut(html, '<section class="usecases" id="usages">', "</section>")
     html = cut(html, '<section class="seo" id="guide">', "</section>")

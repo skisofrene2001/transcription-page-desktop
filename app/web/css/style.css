@@ -153,6 +153,7 @@ main, .topbar, .footer { position: relative; z-index: 2; }
 
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
+a.icon-btn { text-decoration: none; }
 .icon-btn {
     position: relative;
     display: inline-flex; align-items: center; gap: 8px;
