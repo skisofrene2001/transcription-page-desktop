@@ -102,7 +102,7 @@ def key_field(lang: str) -> str:
                                 <small class="desktop-key-hint">{esc(t["key_hint"])}
                                     <a href="https://console.groq.com/keys" target="_blank" rel="noopener">{esc(t["key_get"])}</a></small>
                             </div>
-                        </div>'''
+                            '''
 
 
 def transform(html: str, lang: str) -> str:
@@ -124,11 +124,11 @@ def transform(html: str, lang: str) -> str:
     html = html.replace(VENDOR["three.min.js"], "/js/vendor/three.min.js")
     html = html.replace(VENDOR["gsap.min.js"], "/js/vendor/gsap.min.js")
     # Champ de la cle Groq dans les reglages
-    i = html.find('<div class="settings-grid">')
-    j = html.find("</div>", html.find('id="select-model"', i))
-    if i < 0 or j < 0:
+    # (juste avant le reglage des sons, qui n'est visible que sur telephone : jamais dedans)
+    sound = '<div class="field field-sound">'
+    if html.count(sound) != 1:
         raise SystemExit("[!] Reglages introuvables dans la page")
-    html = html[:j] + key_field(lang) + html[j + len("</div>"):]
+    html = html.replace(sound, key_field(lang) + sound)
     # Script et styles propres a l'application
     html = html.replace("</head>", '    <link rel="stylesheet" href="/desktop.css">\n</head>', 1)
     html = html.replace("</body>", '    <script src="/desktop.js" defer></script>\n</body>', 1)
