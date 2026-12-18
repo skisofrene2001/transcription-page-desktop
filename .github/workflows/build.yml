@@ -66,7 +66,7 @@ jobs:
             if curl -sf http://127.0.0.1:47821/api/health; then echo; OK=1; break; fi
             sleep 2
           done
-          curl -sf http://127.0.0.1:47821/ | grep -q "transcription"
+          curl -sf http://127.0.0.1:47821/ -o accueil.html && grep -q "transcription" accueil.html
           [ "$OK" = "1" ]
 
       - name: Paquet Windows (installateur)
