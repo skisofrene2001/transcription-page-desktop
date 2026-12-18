@@ -3,7 +3,7 @@
 import os
 import sys
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 if getattr(sys, "frozen", False):          # application construite par PyInstaller
     BASE = sys._MEIPASS

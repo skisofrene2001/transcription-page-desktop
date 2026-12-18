@@ -26,7 +26,7 @@ import transcription_engine as engine
 from transcription_engine import (
     detect_platform, transcribe_video_universal, translate_transcript, youtube_languages,
     TranslationUnavailable, ai_action, AI_ACTIONS, AIUnavailable, TRANSLATE_TARGETS,
-    VideoTooLongError, WhisperTooLongError, SAMPLE_DEMOS, _HAS_WHISPER,
+    VideoTooLongError, WhisperTooLongError, SAMPLE_DEMOS, localized_sample, _HAS_WHISPER,
 )
 
 VERSION = paths.VERSION
@@ -207,11 +207,11 @@ async def health_check():
 
 
 @app.get("/api/sample/{platform}")
-async def get_sample(platform: str):
+async def get_sample(platform: str, lang: str = "fr"):
     platform = platform.lower()
     if platform not in SAMPLE_DEMOS:
         api_error(404, "not_found", "Exemple introuvable.")
-    return SAMPLE_DEMOS[platform]
+    return localized_sample(platform, (lang or "fr")[:2].lower())
 
 
 class TranscribeRequest(BaseModel):

@@ -6,6 +6,7 @@ de yt-dlp, youtube-transcript-api et faster-whisper.
 """
 
 import os
+import copy
 import re
 import sys
 import time
@@ -1662,3 +1663,183 @@ SAMPLE_DEMOS['facebook']['exports'] = {
     'srt': generate_srt(SAMPLE_DEMOS['facebook']['segments']),
     'vtt': generate_vtt(SAMPLE_DEMOS['facebook']['segments'])
 }
+
+# ---------------------------------------------------------------------
+# Exemples en arabe et en anglais : chaque page sert l'exemple dans sa langue
+# (un visiteur arabophone ne doit pas recevoir une transcription francaise).
+# ---------------------------------------------------------------------
+SAMPLE_TEXTS = {
+    'ar': {
+        'youtube': {
+            'title': "3 قواعد ذهبية للتداول وإدارة المخاطر",
+            'description': "نصائح عملية لإدارة المخاطر والتحكم في الأعصاب أثناء التداول.",
+            'segments': [
+                "إذا كنت تريد النجاح فعلًا في التداول سنة 2026، فتوقّف عن مطاردة الأرباح السهلة.",
+                "القاعدة الأولى: لا تخاطر أبدًا بأكثر من 1% من رأس مالك في صفقة واحدة.",
+                "القاعدة الثانية: حدّد دائمًا وقف الخسارة قبل أن تفكّر حتى في دخول السوق.",
+                "أولويتك ليست أن تصبح غنيًا في يوم واحد، بل أن تحمي رأس مالك لتواصل التداول غدًا.",
+                "والقاعدة الثالثة: تحكّم في مشاعرك. السوق يعاقب التسرّع ويكافئ الانضباط.",
+            ],
+            'summary': "دليل عملي لإدارة المخاطر في التداول: خسارة لا تتجاوز 1% في كل صفقة، ووقف خسارة محدّد مسبقًا، وحماية رأس المال قبل كل شيء.",
+            'key_takeaways': [
+                "القاعدة 1: لا تخاطر بأكثر من 1% من رأس المال في الصفقة.",
+                "القاعدة 2: حدّد وقف الخسارة قبل الدخول.",
+                "القاعدة 3: حماية رأس المال أهم من الربح السريع.",
+                "الانضباط النفسي هو ما يصنع الفرق.",
+            ],
+            'topics': ["#تداول", "#إدارة_المخاطر", "#انضباط", "#رأس_المال"],
+        },
+        'instagram': {
+            'title': "كيف تبني روتينًا صباحيًا لا يتوقف",
+            'description': "ساعتك الأولى في الصباح تحدّد بقية يومك. إليك طريقة استغلالها.",
+            'segments': [
+                "هذه طريقة الكتل الثلاث التي يعتمدها أكثر الناس إنتاجية منذ لحظة الاستيقاظ.",
+                "الكتلة الأولى: عشرون دقيقة من الحركة وشرب الماء، دون أي شاشة.",
+                "الكتلة الثانية: عشرون دقيقة من التعلّم أو القراءة المركّزة.",
+                "الكتلة الثالثة: عشرون دقيقة على أهم مشروع لديك قبل أن تبدأ الإشعارات.",
+                "جرّب هذا سبعة أيام ولاحظ صفاء ذهنك.",
+            ],
+            'summary': "طريقة 20/20/20 لاستغلال الساعة الأولى من الصباح بعيدًا عن الشاشات.",
+            'key_takeaways': [
+                "الكتلة 1: حركة وماء دون شاشة.",
+                "الكتلة 2: قراءة أو تعلّم.",
+                "الكتلة 3: العمل على المهمة الأهم قبل الإشعارات.",
+                "التجربة المقترحة: سبعة أيام متتالية.",
+            ],
+            'topics': ["#إنتاجية", "#روتين", "#عادات", "#تركيز"],
+        },
+        'tiktok': {
+            'title': "3 مستجدات في الذكاء الاصطناعي ستغيّر أدواتك في 2026",
+            'description': "جولة سريعة في آخر تطورات الذكاء الاصطناعي التوليدي والوكلاء المستقلين.",
+            'segments': [
+                "تظن أن الذكاء الاصطناعي بلغ ذروته؟ انتظر حتى ترى هذا.",
+                "أولًا، نماذج التفريغ الجديدة صارت تفهم نبرة الصوت والسخرية واللهجات المحلية بدقة عالية جدًا.",
+                "ثانيًا، الوكلاء المحليون يستطيعون الآن برمجة تطبيقات كاملة من متصفحك دون إرسال بياناتك إلى خادم خارجي.",
+                "وثالثًا، توليد الفيديو في الوقت الحقيقي أصبح أخيرًا في متناول الجميع.",
+                "المستقبل يتحرّك بسرعة، فابقَ متابعًا!",
+            ],
+            'summary': "ثلاث قفزات في الذكاء الاصطناعي: تفريغ صوتي يفهم الفروق الدقيقة، ووكلاء يعملون محليًا، وتوليد فيديو فوري.",
+            'key_takeaways': [
+                "تفريغ صوتي دقيق يلتقط النبرة واللهجة.",
+                "وكلاء برمجة يعملون على جهازك مباشرة.",
+                "توليد فيديو واقعي في الوقت الحقيقي.",
+            ],
+            'topics': ["#ذكاء_اصطناعي", "#تقنية", "#ابتكار", "#مستقبل"],
+        },
+        'facebook': {
+            'title': "خبز منزلي دون عجن في 3 خطوات",
+            'description': "خبز منزلي مقرمش بأربعة مكوّنات فقط.",
+            'segments': [
+                "ليس عندك عجّانة؟ لا مشكلة، هذا خبزي المنزلي في ثلاث خطوات.",
+                "الخطوة الأولى: اخلط 500 غرام من الفرينة و350 مليلترًا من الماء الدافئ و7 غرامات من الخميرة وملعقة ملح.",
+                "الخطوة الثانية: غطِّ العجين واتركه يتخمّر ساعتين دون عجن، فهو يشتغل وحده.",
+                "الخطوة الثالثة: اخبزه في قدر ساخن على 240 درجة، 30 دقيقة بالغطاء ثم 15 دقيقة دونه.",
+                "النتيجة: قشرة مقرمشة ولبّ خفيف.",
+            ],
+            'summary': "وصفة خبز منزلي دون عجن: أربعة مكوّنات، وتخمير ساعتين، وخَبز في قدر للحصول على قشرة مقرمشة.",
+            'key_takeaways': [
+                "المكوّنات: 500 غ فرينة، 350 مل ماء دافئ، 7 غ خميرة، ملعقة ملح.",
+                "تخمير ساعتين مغطّى دون عجن.",
+                "الخَبز على 240 درجة: 30 دقيقة بالغطاء ثم 15 دقيقة دونه.",
+            ],
+            'topics': ["#طبخ", "#خبز_منزلي", "#وصفة", "#سهل"],
+        },
+    },
+    'en': {
+        'youtube': {
+            'title': "3 Golden Rules for Forex Trading and Risk Management",
+            'description': "Practical advice on managing risk and keeping a cool head when trading.",
+            'segments': [
+                "If you really want to succeed at trading in 2026, stop chasing easy gains.",
+                "Rule one: never risk more than 1% of your capital on a single trade.",
+                "Rule two: always set your stop-loss before you even think about entering the market.",
+                "Your priority isn't to get rich in a day, it's to protect your capital so you can keep trading tomorrow.",
+                "And rule three: master your emotions. The market punishes impatience and rewards discipline.",
+            ],
+            'summary': "A practical guide to trading risk: lose no more than 1% per position, always set a stop-loss, and put protecting your capital first.",
+            'key_takeaways': [
+                "Rule 1: never risk more than 1% of your capital per position.",
+                "Rule 2: set the stop-loss before entering.",
+                "Rule 3: protecting capital matters more than quick gains.",
+                "Psychological discipline is what makes the difference.",
+            ],
+            'topics': ["#Trading", "#Forex", "#RiskManagement", "#Discipline"],
+        },
+        'instagram': {
+            'title': "How to Build an Unstoppable Morning Routine",
+            'description': "Your first hour of the morning shapes the rest of your day. Here's how to use it.",
+            'segments': [
+                "Here's the three-block method the most productive people use from the moment they wake up.",
+                "Block one: twenty minutes of movement and water. No screens.",
+                "Block two: twenty minutes of learning or focused reading.",
+                "Block three: twenty minutes on your most important project before the notifications start.",
+                "Try it for seven days and notice how clear your mind feels.",
+            ],
+            'summary': "The 20/20/20 method for making the most of your first morning hour without screens.",
+            'key_takeaways': [
+                "Block 1: movement and water, no screens.",
+                "Block 2: reading or learning.",
+                "Block 3: deep work on the top task before notifications.",
+                "Suggested trial: seven days in a row.",
+            ],
+            'topics': ["#Productivity", "#Routine", "#Habits", "#Focus"],
+        },
+        'tiktok': {
+            'title': "3 AI Breakthroughs That Will Replace Most of Your Tools in 2026",
+            'description': "A quick tour of the latest advances in generative AI and autonomous agents.",
+            'segments': [
+                "Think AI has peaked? Wait until you see this.",
+                "First, new transcription models now understand tone, irony and regional accents with very high accuracy.",
+                "Second, local agents can now code entire apps right in your browser without sending your data to an outside server.",
+                "And third, real-time video generation is finally available to everyone.",
+                "The future is moving fast, stay tuned!",
+            ],
+            'summary': "Three big leaps in AI: nuanced speech transcription, agents that run locally, and real-time video generation.",
+            'key_takeaways': [
+                "Accurate transcription that catches tone and accent.",
+                "Coding agents running directly on your machine.",
+                "Real-time photorealistic video generation.",
+            ],
+            'topics': ["#AI", "#Tech2026", "#Innovation", "#Future"],
+        },
+        'facebook': {
+            'title': "No-Knead Homemade Bread in 3 Steps",
+            'description': "Crusty homemade bread with just four ingredients.",
+            'segments': [
+                "No stand mixer? No problem, here's my homemade bread in three steps.",
+                "Step one: mix 500 grams of flour, 350 millilitres of warm water, 7 grams of yeast and a spoonful of salt.",
+                "Step two: cover and leave it to rise for two hours, no kneading, the dough does the work.",
+                "Step three: bake in a hot pot at 240 degrees, 30 minutes with the lid on, then 15 minutes without.",
+                "The result: a crackling crust and an airy crumb.",
+            ],
+            'summary': "A no-knead homemade bread recipe: four ingredients, a two-hour rise and baking in a pot for a crisp crust.",
+            'key_takeaways': [
+                "Ingredients: 500 g flour, 350 ml warm water, 7 g yeast, a spoonful of salt.",
+                "Two-hour covered rise, no kneading.",
+                "Bake at 240 °C: 30 min covered, then 15 min uncovered.",
+            ],
+            'topics': ["#Cooking", "#HomemadeBread", "#Recipe", "#Easy"],
+        },
+    },
+}
+
+
+def localized_sample(platform: str, lang: str) -> dict:
+    """Exemple `platform` dans la langue `lang` (fr, ou toute langue sans traduction, = original)."""
+    base = SAMPLE_DEMOS[platform]
+    t = SAMPLE_TEXTS.get(lang, {}).get(platform)
+    if not t:
+        return base
+    d = copy.deepcopy(base)
+    d['language'] = lang
+    d['metadata']['title'] = t['title']
+    d['metadata']['description'] = t['description']
+    for seg, text in zip(d['segments'], t['segments']):
+        seg['text'] = text
+    d['transcript'] = " ".join(t['segments'])
+    for k in ('summary', 'key_takeaways', 'topics'):
+        d[k] = t[k]
+    if isinstance(d.get('stats'), dict):
+        d['stats']['word_count'] = len(d['transcript'].split())
+    d['exports'] = {'srt': generate_srt(d['segments']), 'vtt': generate_vtt(d['segments'])}
+    return d

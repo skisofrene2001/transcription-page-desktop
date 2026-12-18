@@ -655,7 +655,7 @@
         const finish = startProgress();
         try {
             const [res] = await Promise.all([
-                fetch(`${API}/api/sample/${platform}`),
+                fetch(`${API}/api/sample/${platform}?lang=${encodeURIComponent((document.documentElement.lang || 'fr').slice(0, 2))}`),
                 new Promise((r) => setTimeout(r, 1500))
             ]);
             if (!res.ok) throw await apiError(res);
