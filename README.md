@@ -58,6 +58,7 @@ Create a key at [console.groq.com/keys](https://console.groq.com/keys), then pas
 - No analytics, no cookies, no account.
 - Your computer downloads videos directly from the platform.
 - Your history and your key stay on your computer. With a key, audio and text are sent to Groq for processing, and nowhere else.
+- On startup, the app reads the public releases page on GitHub to tell you about a new version. Set `TP_NO_UPDATE_CHECK=1` to turn this off.
 - Data folder: `%APPDATA%\transcription.page` on Windows, `~/Library/Application Support/transcription.page` on macOS, `~/.config/transcription.page` on Linux.
 
 ## Troubleshooting
@@ -66,7 +67,7 @@ Create a key at [console.groq.com/keys](https://console.groq.com/keys), then pas
 - **Port 47821 is in use**: set the `TP_PORT` environment variable to another port.
 - **Blank window on Windows**: install [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), or start the app with `--browser`.
 
-Something else? [Open an issue](../../issues/new) with your system, the app version and, if you can, the video link.
+Something else? [Open an issue](../../issues/new/choose) with your system, the app version and, if you can, the video link.
 
 ## Build from source
 
@@ -80,6 +81,8 @@ python -m venv .venv
 Package it with `pyinstaller packaging/transcription-page.spec`. Pushing a `vX.Y.Z` tag makes GitHub Actions build all three systems and publish the release.
 
 `app/web/` and `app/transcription_engine.py` are generated from the website's code, so changes made there are overwritten. Describe those in an issue instead of a pull request.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to take part.
 
 ## Support the project
 

@@ -385,6 +385,39 @@ async def set_settings(req: KeyRequest):
     return await get_settings()
 
 
+RELEASES = "https://github.com/skisofrene2001/transcription-page-desktop/releases"
+_update = {"checked": 0.0, "latest": ""}
+
+
+def _ver(v: str) -> tuple:
+    m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", (v or "").strip())
+    return tuple(int(x) for x in m.groups()) if m else ()
+
+
+def _latest_version() -> str:
+    """Derniere version publiee. Seule la page publique de GitHub est lue : rien n'est envoye sur l'utilisateur."""
+    now = time.time()
+    if now - _update["checked"] > 6 * 3600:
+        _update["checked"] = now
+        try:
+            r = requests.head(RELEASES + "/latest", allow_redirects=False, timeout=8)
+            _update["latest"] = (r.headers.get("location") or "").rsplit("/", 1)[-1]
+        except requests.RequestException:
+            pass
+    return _update["latest"]
+
+
+@app.get("/api/desktop/update")
+async def update_available():
+    if os.environ.get("TP_NO_UPDATE_CHECK") == "1" or not _ver(VERSION):
+        return {"update": False}
+    latest = _ver(await run_in_threadpool(_latest_version))
+    if latest and latest > _ver(VERSION):
+        v = ".".join(map(str, latest))
+        return {"update": True, "version": v, "url": f"{RELEASES}/tag/v{v}"}
+    return {"update": False}
+
+
 @app.post("/api/desktop/ping")
 async def ping():
     last_ping["t"] = time.time()

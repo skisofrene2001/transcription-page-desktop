@@ -46,6 +46,7 @@ La clé reste sur votre ordinateur (`settings.json` dans le dossier de configura
 
 - Aucune statistique, aucun cookie, aucun compte. L'historique reste dans l'application.
 - Les vidéos sont téléchargées directement depuis YouTube/Instagram/TikTok/Facebook par votre ordinateur.
+- Au démarrage, l'application lit la page publique des versions sur GitHub pour signaler une mise à jour. `TP_NO_UPDATE_CHECK=1` désactive cette lecture.
 - Données : `%APPDATA%\transcription.page` (Windows), `~/Library/Application Support/transcription.page` (macOS), `~/.config/transcription.page` (Linux). Journal : `app.log`.
 
 ## Problèmes fréquents

@@ -115,6 +115,19 @@
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initKey);
-    else initKey();
+    // ---- Nouvelle version : une ligne discrete dans le pied de page
+    function initUpdate() {
+        const link = document.getElementById('desktop-update');
+        if (!link) return;
+        fetch('/api/desktop/update').then((r) => r.json()).then((u) => {
+            if (!u.update) return;
+            link.textContent = link.dataset.label.replace('{v}', u.version);
+            link.href = u.url;
+            link.hidden = false;
+        }).catch(() => {});
+    }
+
+    const init = () => { initKey(); initUpdate(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
 })();

@@ -24,6 +24,7 @@ APP = os.path.join(DESKTOP, "app")
 WEB = os.path.join(APP, "web")
 
 SITE_URL = "https://transcription.page"
+REPO_URL = "https://github.com/skisofrene2001/transcription-page-desktop"
 VENDOR = {
     "three.min.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
     "gsap.min.js": "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
@@ -34,6 +35,7 @@ TXT = {
     "fr": {
         "footer": "Application de bureau : vos transcriptions restent sur cet ordinateur.",
         "site": "Site web", "support": "Soutenir le projet", "support_path": "/soutenir/",
+        "star": "Code source sur GitHub", "update": "Version {v} disponible : télécharger",
         "key": "Clé Groq (gratuite, facultative)",
         "key_hint": "Rapide et précise, active la darija, la traduction et l’onglet IA. Sans clé : Whisper sur cet ordinateur.",
         "key_get": "Obtenir une clé", "key_save": "Enregistrer",
@@ -43,6 +45,7 @@ TXT = {
     "en": {
         "footer": "Desktop app: your transcripts stay on this computer.",
         "site": "Website", "support": "Support the project", "support_path": "/en/support/",
+        "star": "Source code on GitHub", "update": "Version {v} is available: download",
         "key": "Groq key (free, optional)",
         "key_hint": "Fast and accurate; enables Darija, translation and the AI tab. Without a key: Whisper on this computer.",
         "key_get": "Get a key", "key_save": "Save",
@@ -52,6 +55,7 @@ TXT = {
     "ar": {
         "footer": "تطبيق سطح المكتب: تبقى نصوصك على هذا الحاسوب.",
         "site": "الموقع", "support": "ادعم المشروع", "support_path": "/ar/support/",
+        "star": "الشيفرة المصدرية على GitHub", "update": "الإصدار {v} متوفر: تنزيل",
         "key": "مفتاح Groq (مجاني، اختياري)",
         "key_hint": "سريع ودقيق، ويفعّل الدارجة والترجمة وأدوات الذكاء الاصطناعي. بدون مفتاح: Whisper على هذا الحاسوب.",
         "key_get": "احصل على مفتاح", "key_save": "حفظ",
@@ -85,7 +89,9 @@ def footer(lang: str) -> str:
             <p>{esc(t["footer"])}</p>
             <p class="desktop-links"><a href="{SITE_URL}{"/" if lang == "fr" else f"/{lang}/"}" target="_blank" rel="noopener">{esc(t["site"])}</a>
             · <a href="{SITE_URL}{t["support_path"]}" target="_blank" rel="noopener">{esc(t["support"])}</a>
+            · <a href="{REPO_URL}" target="_blank" rel="noopener">{esc(t["star"])}</a>
             · <span class="desktop-version" id="desktop-version"></span></p>
+            <p><a class="desktop-update" id="desktop-update" data-label="{esc(t["update"])}" target="_blank" rel="noopener" hidden></a></p>
         </div>
     </footer>'''
 

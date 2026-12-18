@@ -2,14 +2,32 @@ name: Construire les applications
 
 on:
   push:
+    branches: [main]      # contrôle de l'interface seulement
     tags: ["v*"]          # git tag v1.0.0 && git push --tags  -> nouvelle version publiée
+  pull_request:
   workflow_dispatch:       # lancement manuel (fichiers disponibles dans l'onglet Actions)
 
 permissions:
   contents: write
 
 jobs:
+  interface:
+    # L'interface dans un vrai navigateur : réglages, clé, exemple, exports, 3 langues
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt playwright
+      - run: playwright install --with-deps chromium
+      - run: python tests/interface.py
+
   build:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
       matrix:
@@ -102,7 +120,7 @@ jobs:
 
   publish:
     # Une seule publication, avec les notes de packaging/release-notes.md, une fois les 3 systemes construits
-    needs: build
+    needs: [build, interface]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest an improvement / Proposer une amélioration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe the need first. A solution is optional.
+    validations:
+      required: true
