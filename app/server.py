@@ -7,6 +7,7 @@ utilisateur, sans limites, statistiques ni journal. Ecoute uniquement sur 127.0.
 import os
 import re
 import secrets
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -242,6 +243,70 @@ async def transcribe(req: TranscribeRequest):
     params = dict(url=url, language=language, translate=bool(req.translate), engine=eng, model_name=model,
                   max_duration=MAX_DURATION, max_whisper_duration=MAX_WHISPER)
     _executor.submit(_run_job, job, lambda progress: transcribe_video_universal(on_progress=progress, **params))
+    return JSONResponse(status_code=202, content={"job_id": job["id"], "status": "queued"})
+
+
+MAX_FILE = 8 * 1024 ** 3
+
+
+def _transcribe_file(path: str, name: str, language: str, model: str, progress) -> dict:
+    """Fichier de l'utilisateur : meme reconnaissance vocale et meme resultat que pour un lien."""
+    t0 = time.time()
+    info = {"max_whisper": MAX_WHISPER}
+    try:
+        text, segments = engine.transcribe_with_whisper("", language=language, model_name=model, on_progress=progress,
+                                                        info=info, local_file=path)
+    except RuntimeError as e:
+        if "ffmpeg" in str(e):
+            api_error(415, "bad_file", "Ce fichier ne contient pas d'audio lisible.")
+        raise
+    progress("format")
+    fields = engine.build_text_fields(text, segments)
+    seconds = info.get("audio_s") or 0
+    fields["stats"].update(wpm=round(fields["stats"]["word_count"] / seconds * 60) if seconds else 0,
+                           processing_time_seconds=round(time.time() - t0, 2), method="whisper")
+    return {"status": "success", "platform": "file", "language": info.get("lang"), "language_requested": language,
+            "variety": info.get("variety"), "partial": info.get("partial"), "engine": "whisper", "model": model,
+            "metadata": {"title": os.path.splitext(name)[0], "author": "", "platform": "file", "duration": seconds,
+                         "duration_formatted": engine.format_seconds(seconds)}, **fields}
+
+
+@app.post("/api/desktop/file")
+async def transcribe_file(request: Request, name: str = "", language: str = "auto", model: str = "base"):
+    """Le fichier est copie dans un dossier temporaire de cet ordinateur, puis efface."""
+    name = re.sub(r"[\x00-\x1f]", "", re.split(r"[\\/]", name)[-1])[:200] or "audio"
+    language = language if LANG_RE.match(language) else "auto"
+    model = model if model in MODELS else "base"
+    _purge_jobs()
+    with _jobs_lock:
+        if _active("transcribe"):
+            api_error(429, "already_running", "Une transcription est déjà en cours. Attendez qu'elle se termine.")
+    fd, path = tempfile.mkstemp(prefix="tp-fichier-")
+    try:
+        size = 0
+        with os.fdopen(fd, "wb") as f:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_FILE:
+                    api_error(413, "bad_file", "Fichier trop volumineux.")
+                await run_in_threadpool(f.write, chunk)
+        if not size:
+            api_error(400, "bad_file", "Fichier vide.")
+    except BaseException:
+        os.unlink(path)
+        raise
+
+    def work():
+        try:
+            _run_job(job, lambda progress: _transcribe_file(path, name, language, model, progress))
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+    job = _new_job("transcribe", "file")
+    _executor.submit(work)
     return JSONResponse(status_code=202, content={"job_id": job["id"], "status": "queued"})
 
 

@@ -35,7 +35,7 @@ TXT = {
     "fr": {
         "footer": "Application de bureau : vos transcriptions restent sur cet ordinateur.",
         "site": "Site web", "support": "Soutenir le projet", "support_path": "/soutenir/",
-        "star": "Code source sur GitHub", "update": "Version {v} disponible : télécharger",
+        "star": "Code source sur GitHub", "file": "Ouvrir un fichier", "detect": "Collez un lien ou déposez un fichier audio ou vidéo", "update": "Version {v} disponible : télécharger",
         "key": "Clé Groq (gratuite, facultative)",
         "key_hint": "Rapide et précise, active la darija, la traduction et l’onglet IA. Sans clé : Whisper sur cet ordinateur.",
         "key_get": "Obtenir une clé", "key_save": "Enregistrer",
@@ -45,7 +45,7 @@ TXT = {
     "en": {
         "footer": "Desktop app: your transcripts stay on this computer.",
         "site": "Website", "support": "Support the project", "support_path": "/en/support/",
-        "star": "Source code on GitHub", "update": "Version {v} is available: download",
+        "star": "Source code on GitHub", "file": "Open a file", "detect": "Paste a link or drop an audio or video file", "update": "Version {v} is available: download",
         "key": "Groq key (free, optional)",
         "key_hint": "Fast and accurate; enables Darija, translation and the AI tab. Without a key: Whisper on this computer.",
         "key_get": "Get a key", "key_save": "Save",
@@ -55,7 +55,7 @@ TXT = {
     "ar": {
         "footer": "تطبيق سطح المكتب: تبقى نصوصك على هذا الحاسوب.",
         "site": "الموقع", "support": "ادعم المشروع", "support_path": "/ar/support/",
-        "star": "الشيفرة المصدرية على GitHub", "update": "الإصدار {v} متوفر: تنزيل",
+        "star": "الشيفرة المصدرية على GitHub", "file": "فتح ملف", "detect": "الصق رابطًا أو أفلت ملفًا صوتيًا أو فيديو", "update": "الإصدار {v} متوفر: تنزيل",
         "key": "مفتاح Groq (مجاني، اختياري)",
         "key_hint": "سريع ودقيق، ويفعّل الدارجة والترجمة وأدوات الذكاء الاصطناعي. بدون مفتاح: Whisper على هذا الحاسوب.",
         "key_get": "احصل على مفتاح", "key_save": "حفظ",
@@ -135,6 +135,19 @@ def transform(html: str, lang: str) -> str:
     if html.count(sound) != 1:
         raise SystemExit("[!] Reglages introuvables dans la page")
     html = html.replace(sound, key_field(lang) + sound)
+    # Fichier de l'ordinateur, a cote des reglages
+    actions = '<button class="text-btn" id="btn-settings"'
+    if html.count(actions) != 1:
+        raise SystemExit("[!] Bouton Reglages introuvable dans la page")
+    html = html.replace(actions, f'''<button type="button" class="text-btn" id="btn-file">
+                                <span class="ico ico-sm" data-icon="upload"></span>
+                                <span>{esc(t["file"])}</span>
+                            </button>
+                            <input type="file" id="file-input" accept="audio/*,video/*,.mkv,.m4a,.opus,.ogg" hidden>
+                            ''' + actions)
+    html, n = re.subn(r'(id="detect-label" data-i18n="detect\.none">)[^<]*', lambda m: m.group(1) + esc(t["detect"]), html)
+    if n != 1:
+        raise SystemExit("[!] Texte d'aide introuvable dans la page")
     # Script et styles propres a l'application
     html = html.replace("</head>", '    <link rel="stylesheet" href="/desktop.css">\n</head>', 1)
     html = html.replace("</body>", '    <script src="/desktop.js" defer></script>\n</body>', 1)
@@ -158,6 +171,16 @@ def main():
     shutil.copytree(os.path.join(out, "img"), os.path.join(WEB, "img"),
                     ignore=shutil.ignore_patterns("usecases", "app", "og-*.png"))
     os.remove(os.path.join(WEB, "js", "analytics.js"))
+    # Aide sous le champ : l'application accepte aussi un fichier (dictionnaire dans l'ordre fr, en, ar)
+    path = os.path.join(WEB, "js", "i18n-dict.js")
+    with open(path, encoding="utf-8") as f:
+        dico = f.read()
+    textes = iter([TXT["fr"]["detect"], TXT["en"]["detect"], TXT["ar"]["detect"]])
+    dico, n = re.subn(r'"detect\.none": "[^"]*"', lambda m: f'"detect.none": "{next(textes)}"', dico)
+    if n != 3:
+        raise SystemExit("[!] Texte d'aide introuvable dans le dictionnaire")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(dico)
     for f, data in saved.items():
         with open(os.path.join(WEB, f), "wb") as fh:
             fh.write(data)

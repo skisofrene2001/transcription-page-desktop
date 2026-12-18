@@ -611,10 +611,11 @@
     // Lance la transcription en tâche de fond et suit son avancement
     // (une requête courte toutes les 2 s : pas de coupure, même pour 1 h 30 de vidéo).
     async function runJob(payload, onUpdate, endpoint = '/api/transcribe') {
+        const isFile = payload instanceof Blob;        // application de bureau : fichier de l'ordinateur
         const res = await fetch(`${API}${endpoint}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...payload, background: true })
+            headers: { 'Content-Type': isFile ? 'application/octet-stream' : 'application/json' },
+            body: isFile ? payload : JSON.stringify({ ...payload, background: true })
         });
         if (!res.ok) throw await apiError(res);
         const first = await res.json();
@@ -696,6 +697,35 @@
         }
     }
 
+    // Application de bureau : fichier audio ou vidéo de l'ordinateur (traité par le serveur local)
+    async function transcribeFile(file) {
+        if (!file || state.busy) return;
+        fx('click');
+        clearOmniError();
+        $('#url-input').value = '';
+        $('#btn-clear').hidden = true;
+        setPlatform('none', { silent: true });
+        setBusy(true);
+        const finish = startProgress();
+        try {
+            const q = new URLSearchParams({ name: file.name, language: $('#select-language').value, model: $('#select-model').value });
+            const data = await runJob(file, finish.update, `/api/desktop/file?${q}`);
+            await finish(true);
+            const url = `file:${file.name}`;
+            showResult(data, url);
+            saveHistory(data, url);
+            fx('success');
+            toast(t('toast.done'));
+        } catch (e) {
+            await finish(false);
+            fx('error');
+            showOmniError(errorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+    if (window.TP_CONFIG && window.TP_CONFIG.env === 'desktop') window.TPDesktop = { transcribeFile };
+
     async function loadSample(platform) {
         if (state.busy) return;
         fx('click');
@@ -738,7 +768,8 @@
         state.translations = data.translations || {};
         state.view = 'orig';
         state.bilingual = false;
-        state.sourceUrl = url || '';
+        const isFile = /^file:/.test(url || '');
+        state.sourceUrl = isFile ? '' : (url || '');
         updateTranslateUi();
         resetAi();
         state.paragraphs = buildParagraphs(data);
@@ -758,7 +789,7 @@
         if (meta.thumbnail) img.src = meta.thumbnail; else { img.removeAttribute('src'); thumbBox.classList.add('no-thumb'); }
         thumbBox.dataset.platform = platform;
         $('#media-logo').innerHTML = Icons.logo(platform);
-        $('#media-platform').textContent = PLATFORM_NAMES[platform] || (platform || '').toUpperCase();
+        $('#media-platform').textContent = platform === 'file' ? t('media.file') : PLATFORM_NAMES[platform] || (platform || '').toUpperCase();
         $('#media-duration').textContent = meta.duration_formatted || '--:--';
         $('#media-title').textContent = meta.title || t('txt.untitled');
         $('#media-author').textContent = meta.author || '';
@@ -775,7 +806,7 @@
         $('#media-sample').hidden = !isDemoUrl(url);
 
         const link = $('#media-link');
-        const href = meta.webpage_url || (!isDemoUrl(url) ? url : '');
+        const href = meta.webpage_url || (!isDemoUrl(url) && !isFile ? url : '');
         link.hidden = !href;
         if (href) link.href = href;
 
@@ -1862,7 +1893,7 @@
                 <span class="h-thumb">${m.thumbnail ? `<img src="${escapeHtml(m.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="h-logo">${Icons.logo(p)}</span></span>
                 <span class="h-body">
                     <span class="h-title" dir="auto">${escapeHtml(m.title || t('txt.untitled'))}</span>
-                    <span class="h-meta">${escapeHtml(PLATFORM_NAMES[p] || p)}<span class="sep"></span>${escapeHtml(df.format(new Date(h.at)))}</span>
+                    <span class="h-meta">${escapeHtml(p === 'file' ? t('media.file') : PLATFORM_NAMES[p] || p)}<span class="sep"></span>${escapeHtml(df.format(new Date(h.at)))}</span>
                 </span>
                 <button class="h-del" data-del="${i}" aria-label="${escapeHtml(t('history.clear'))}">${Icons.icon('trash')}</button>
             </div>`;
@@ -1932,8 +1963,9 @@
             const h = state.history[+el.dataset.i];
             if (!h) return;
             openDrawer(false);
-            $('#url-input').value = h.url || '';
-            $('#btn-clear').hidden = !h.url;
+            const link = /^file:/.test(h.url || '') ? '' : (h.url || '');
+            $('#url-input').value = link;
+            $('#btn-clear').hidden = !link;
             setPlatform(h.data.platform || parsePlatform(h.url), { silent: true });
             scheduleLanguages(0);
             showResult(h.data, h.url);

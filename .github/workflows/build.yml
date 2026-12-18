@@ -39,6 +39,10 @@ jobs:
             name: macos-arm64
           - os: ubuntu-22.04
             name: linux-x64
+          - os: macos-15-intel
+            name: macos-x64
+          - os: ubuntu-22.04-arm
+            name: linux-arm64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -103,7 +107,7 @@ jobs:
           cp -R "dist/transcription.page.app" dmg/
           ln -s /Applications dmg/Applications
           hdiutil create -volname "transcription.page" -srcfolder dmg -ov -format UDZO \
-            "release/transcription-page-$TP_VERSION-macos-arm64.dmg"
+            "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg"
 
       - name: Paquet Linux (.tar.gz)
         if: runner.os == 'Linux'
@@ -112,7 +116,7 @@ jobs:
           cp packaging/icon.png dist/transcription-page/
           cp packaging/linux/* dist/transcription-page/
           chmod +x dist/transcription-page/installer.sh dist/transcription-page/transcription-page
-          tar -C dist -czf "release/transcription-page-$TP_VERSION-linux-x64.tar.gz" transcription-page
+          tar -C dist -czf "release/transcription-page-$TP_VERSION-${{ matrix.name }}.tar.gz" transcription-page
 
       - uses: actions/upload-artifact@v4
         with:

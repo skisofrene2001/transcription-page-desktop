@@ -50,6 +50,12 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
     # Nouvelle version annoncée dans le pied de page
     pg.locator("#desktop-update").wait_for(state="visible", timeout=5000)
     assert "9.9.9" in pg.locator("#desktop-update").inner_text()
+    # Fichier de l'ordinateur : le bouton est là et un fichier sans audio donne un message clair
+    assert pg.locator("#btn-file").is_visible(), "bouton Ouvrir un fichier invisible"
+    pg.locator("#file-input").set_input_files({"name": "note.txt", "mimeType": "text/plain", "buffer": b"pas un son"})
+    pg.locator("#omni-error").wait_for(state="visible", timeout=20000)
+    assert "MP3" in pg.locator("#omni-error").inner_text(), pg.locator("#omni-error").inner_text()
+    pg.wait_for_function("!document.querySelector('#btn-transcribe').disabled")
     # Exemple : le texte et les exports s'affichent
     pg.locator('[data-sample="youtube"]').click()
     pg.wait_for_selector("#sheet .reading .line", timeout=15000)

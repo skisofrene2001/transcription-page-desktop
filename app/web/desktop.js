@@ -127,7 +127,31 @@
         }).catch(() => {});
     }
 
-    const init = () => { initKey(); initUpdate(); };
+    // ---- Fichier audio ou video de l'ordinateur : bouton ou glisser-deposer
+    function initFile() {
+        const btn = document.getElementById('btn-file');
+        const input = document.getElementById('file-input');
+        const bar = document.getElementById('omnibar');
+        if (!btn || !input || !bar || !window.TPDesktop) return;
+        const run = (f) => { if (f) window.TPDesktop.transcribeFile(f); };
+        btn.addEventListener('click', () => input.click());
+        input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; run(f); });
+        const hasFile = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+        let depth = 0;
+        const mark = (on) => bar.classList.toggle('file-over', on);
+        window.addEventListener('dragenter', (e) => { if (hasFile(e)) { depth++; mark(true); } });
+        window.addEventListener('dragleave', (e) => { if (hasFile(e) && --depth <= 0) { depth = 0; mark(false); } });
+        window.addEventListener('dragover', (e) => { if (hasFile(e)) e.preventDefault(); });
+        window.addEventListener('drop', (e) => {
+            if (!hasFile(e)) return;
+            e.preventDefault();
+            depth = 0;
+            mark(false);
+            run(e.dataTransfer.files[0]);
+        });
+    }
+
+    const init = () => { initKey(); initUpdate(); initFile(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 })();

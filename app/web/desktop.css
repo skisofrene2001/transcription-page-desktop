@@ -29,3 +29,8 @@
 .desktop-update:hover { background: rgba(255,255,255,.06); }
 .desktop-update:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .desktop-update[hidden] { display: none; }
+.omnibar.file-over { outline: 2px dashed var(--acc2); outline-offset: 6px; }
+@media (max-width: 480px) {
+    .foot-actions { flex-wrap: wrap; }
+    .foot-actions .lang-pick { flex: 1 1 100%; }
+}

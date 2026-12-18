@@ -120,7 +120,7 @@
                     </div>
                     <p class="omni-error" id="omni-error" role="alert" hidden></p>
                     <div class="omnibar-foot">
-                        <span class="detect-label" id="detect-label" data-i18n="detect.none">يتم التعرّف على يوتيوب وإنستغرام وتيك توك وفيسبوك تلقائيًا</span>
+                        <span class="detect-label" id="detect-label" data-i18n="detect.none">الصق رابطًا أو أفلت ملفًا صوتيًا أو فيديو</span>
                         <div class="foot-actions">
                             <label class="lang-pick" id="lang-pick">
                                 <span class="ico ico-sm" data-icon="globe"></span>
@@ -140,6 +140,11 @@
                                     </optgroup>
                                 </select>
                             </label>
+                            <button type="button" class="text-btn" id="btn-file">
+                                <span class="ico ico-sm" data-icon="upload"></span>
+                                <span>فتح ملف</span>
+                            </button>
+                            <input type="file" id="file-input" accept="audio/*,video/*,.mkv,.m4a,.opus,.ogg" hidden>
                             <button class="text-btn" id="btn-settings" aria-expanded="false" aria-controls="settings">
                                 <span class="ico ico-sm" data-icon="sliders"></span>
                                 <span data-i18n="btn.settings">الإعدادات</span>
@@ -587,13 +592,13 @@
     </div>
 
     <script src="/js/icons.js?v=f535f21a16" defer></script>
-    <script src="/js/i18n-dict.js?v=5f1c216f1d" defer></script>
+    <script src="/js/i18n-dict.js?v=effb2f8859" defer></script>
     <script src="/js/i18n.js?v=b37e87804e" defer></script>
     <script src="/js/site.js?v=01e87e74ca" defer></script>
     
     <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
     <script src="/js/three-bg.js?v=ba913f4666" defer></script>
-    <script src="/js/app.js?v=e6975b910c" defer></script>
+    <script src="/js/app.js?v=83993b6729" defer></script>
     
     <script src="/desktop.js" defer></script>
 </body>

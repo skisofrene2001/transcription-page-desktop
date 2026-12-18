@@ -846,9 +846,11 @@ def transcribe_youtube(video_id: str, language: str = 'auto', allow_translation:
 def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'base',
                            translate: bool = False, on_progress=None,
                            duration: float = 0, info: Optional[dict] = None,
-                           raw_info: Optional[dict] = None) -> Tuple[str, List[Dict[str, Any]]]:
+                           raw_info: Optional[dict] = None,
+                           local_file: Optional[str] = None) -> Tuple[str, List[Dict[str, Any]]]:
     """
     Telecharge l'audio avec yt-dlp, convertit avec ffmpeg et applique Whisper IA.
+    local_file : fichier deja sur le disque (application de bureau uniquement ; le site ne le passe jamais).
     raw_info : reponse yt-dlp deja obtenue (metadonnees), reutilisee pour ne pas la redemander.
     on_progress(stage, fraction) est appele pendant le travail (peut lever une exception pour annuler).
     info (dict, facultatif) : 'max_whisper' (s) en entree ; en sortie 'method', 'download_s', 'whisper_s', 'audio_s'.
@@ -879,10 +881,11 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
         # Mesure du 2026-11-21 : ni la reutilisation des metadonnees pour telecharger (YouTube : 403,
         # TikTok : fichier introuvable), ni le telechargement du seul debut (ffmpeg, 4 fois plus lent)
         # ne font gagner du temps. Telechargement classique.
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([url])
+        if not local_file:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([url])
 
-        downloaded = [
+        downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)
             for f in os.listdir(temp_dir)
             if os.path.isfile(os.path.join(temp_dir, f))
@@ -895,7 +898,7 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
 
         # Décodage en PCM mono 16 kHz float32 via ffmpeg
         cmd = [
-            'ffmpeg', '-y', '-i', audio_file,
+            'ffmpeg', '-y', *(['-protocol_whitelist', 'file,pipe'] if local_file else []), '-i', audio_file,
             *(['-t', str(limit)] if limit else []),
             '-f', 'f32le', '-ar', '16000', '-ac', '1', 'pipe:1'
         ]
