@@ -1,78 +1,94 @@
-# transcription.page — application de bureau
+# transcription.page for desktop
 
-Transformez une vidéo **YouTube, Instagram, TikTok ou Facebook** en texte, sur votre ordinateur.
-Même outil que [transcription.page](https://transcription.page), en application **Windows, macOS et Linux** :
-transcription, traduction, résumé, quiz, exports `.txt` `.md` `.srt` `.vtt` `.json`, historique local.
+**Turn YouTube, Instagram, TikTok and Facebook videos into text.** Free, open source, no account.
 
-*English below · العربية متوفرة في التطبيق*
+[![Latest release](https://img.shields.io/github/v/release/skisofrene2001/transcription-page-desktop)](../../releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/skisofrene2001/transcription-page-desktop/build.yml)](../../actions)
+[![MIT license](https://img.shields.io/github/license/skisofrene2001/transcription-page-desktop)](LICENSE)
 
-![Accueil de l'application](docs/accueil.jpg)
+**English** · [Français](README.fr.md)
 
-| Transcription | Réglages et clé Groq | Interface en arabe |
+![Demo: a YouTube link is pasted, then the transcript, subtitles and export menu appear](docs/demo.gif)
+
+<sub>A real transcription of a public NASA video, without an API key. The wait is sped up.</sub>
+
+**[Download for Windows, macOS or Linux](../../releases/latest)**, or try it in your browser at [transcription.page](https://transcription.page/en/).
+
+## What it does
+
+- **Paste a link, get the text.** It uses the video's captions when they exist, and speech recognition when they don't.
+- **Read it your way**: paragraphs, one sentence per line, or with timestamps. Search inside the text.
+- **Export** to `.txt`, `.md`, `.srt`, `.vtt` or `.json`.
+- **Runs without an API key.** Whisper transcribes on your computer.
+- **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries and quizzes.
+- **English, French and Arabic interface**, with full right-to-left layout.
+
+| Transcript | Settings | Arabic interface |
 |---|---|---|
-| ![Résultat d'une transcription](docs/resultat.jpg) | ![Réglages](docs/reglages.jpg) | ![Interface en arabe](docs/arabe.jpg) |
+| ![A transcript](docs/transcript.jpg) | ![Settings with the optional Groq key](docs/settings.jpg) | ![The interface in Arabic](docs/arabic.jpg) |
 
-## Télécharger
+## Install
 
-Page **[Releases](../../releases/latest)** :
-
-| Système | Fichier |
+| System | File |
 |---|---|
-| Windows 10/11 (64 bits) | `…-windows-x64-setup.exe` (installateur) ou `…-portable.zip` |
-| macOS 11+ (Apple Silicon M1/M2/M3/M4) | `…-macos-arm64.dmg` |
-| Linux 64 bits | `…-linux-x64.tar.gz` |
+| Windows 10/11 (64-bit) | `…-windows-x64-setup.exe`, or `…-portable.zip` to run without installing |
+| macOS 11+ (Apple Silicon) | `…-macos-arm64.dmg` |
+| Linux (64-bit) | `…-linux-x64.tar.gz` |
 
-Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer.
+FFmpeg and the speech engine are included. The Whisper model is downloaded the first time it is needed.
 
-### Premier lancement
+The app is not code-signed yet, so your system will warn you on first launch:
 
-- **Windows** : SmartScreen peut afficher « Windows a protégé votre ordinateur » (application non signée) → *Informations complémentaires* → *Exécuter quand même*.
-- **macOS** : ouvrez le `.dmg`, glissez l'application dans *Applications*. Au premier lancement : clic droit → *Ouvrir* → *Ouvrir*. Si macOS dit que l'application est « endommagée » : `xattr -cr "/Applications/transcription.page.app"` dans le Terminal.
-- **Linux** : décompressez, lancez `./transcription-page` (l'outil s'ouvre dans votre navigateur et s'arrête quand vous fermez l'onglet). `./installer.sh` l'ajoute au menu des applications.
+- **Windows**: in the SmartScreen window, choose *More info*, then *Run anyway*.
+- **macOS**: drag the app to *Applications*, then right-click it and choose *Open*. If macOS says the app is damaged, run `xattr -cr "/Applications/transcription.page.app"` in Terminal.
+- **Linux**: extract the archive and run `./transcription-page`. It opens in your browser and stops when you close the tab. `./installer.sh` adds it to your applications menu.
 
-## Clé Groq (gratuite, facultative, recommandée)
+## Optional: a free Groq key
 
-Sans clé, la reconnaissance vocale tourne **sur votre ordinateur** (Whisper, plus lent ; le modèle est téléchargé la première fois).
-Avec une clé **Groq** gratuite : Whisper large-v3 rapide et précis, darija, **traduction** et onglet **IA** (résumé, quiz…).
+| | Without a key | With a key |
+|---|---|---|
+| Video captions | Yes | Yes |
+| Speech recognition | On your computer, slower | Whisper large-v3 on Groq, faster |
+| Translation, summaries, quizzes | No | Yes |
 
-1. Créez une clé sur [console.groq.com/keys](https://console.groq.com/keys).
-2. Dans l'application : *Réglages* → *Clé Groq* → *Enregistrer*.
+Create a key at [console.groq.com/keys](https://console.groq.com/keys), then paste it in *Settings*.
 
-La clé reste sur votre ordinateur (`settings.json` dans le dossier de configuration ci-dessous) et n'est envoyée qu'à Groq.
+## Privacy
 
-## Vie privée
+- No analytics, no cookies, no account.
+- Your computer downloads videos directly from the platform.
+- Your history and your key stay on your computer. With a key, audio and text are sent to Groq for processing, and nowhere else.
+- Data folder: `%APPDATA%\transcription.page` on Windows, `~/Library/Application Support/transcription.page` on macOS, `~/.config/transcription.page` on Linux.
 
-- Aucune statistique, aucun cookie, aucun compte. L'historique reste dans l'application.
-- Les vidéos sont téléchargées directement depuis YouTube/Instagram/TikTok/Facebook par votre ordinateur.
-- Données : `%APPDATA%\transcription.page` (Windows), `~/Library/Application Support/transcription.page` (macOS), `~/.config/transcription.page` (Linux). Journal : `app.log`.
+## Troubleshooting
 
-## Problèmes fréquents
+- **The platform blocks access**: platforms change often. Install the latest version of the app.
+- **Port 47821 is in use**: set the `TP_PORT` environment variable to another port.
+- **Blank window on Windows**: install [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), or start the app with `--browser`.
 
-- **« La plateforme bloque l'accès »** : YouTube change souvent ; installez la dernière version de l'application.
-- **Port 47821 occupé** : variable d'environnement `TP_PORT` pour en choisir un autre.
-- **Fenêtre blanche (Windows)** : installez [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), ou lancez avec `--browser`.
+Something else? [Open an issue](../../issues/new) with your system, the app version and, if you can, the video link.
 
----
-
-## English
-
-Turn **YouTube, Instagram, TikTok or Facebook** videos into text on your own computer — the [transcription.page](https://transcription.page) tool as a desktop app for **Windows, macOS and Linux**. Download it from **[Releases](../../releases/latest)**.
-
-- First launch: Windows SmartScreen → *More info* → *Run anyway*; macOS → right-click → *Open* (or `xattr -cr "/Applications/transcription.page.app"`); Linux → run `./transcription-page` (opens in your browser), `./installer.sh` adds a menu entry.
-- Optional free **Groq key** ([console.groq.com/keys](https://console.groq.com/keys)) → *Settings* → *Groq key*: fast, accurate Whisper large-v3, translation and AI tools. Without it, speech recognition runs locally.
-- No analytics, no cookies, no account. Your key and history stay on your computer.
-
-## Développement
+## Build from source
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements-build.txt   # Windows : .venv\Scripts\pip
-python outils/preparer_binaires.py        # ffmpeg + deno dans bin/
-python app/main.py                        # ou : python app/main.py --browser
-pyinstaller packaging/transcription-page.spec
+python -m venv .venv
+.venv/bin/pip install -r requirements-build.txt   # Windows: .venv\Scripts\pip
+.venv/bin/python outils/preparer_binaires.py      # downloads ffmpeg and deno into bin/
+.venv/bin/python app/main.py                      # add --browser to use your browser
 ```
 
-Une nouvelle version : `git tag v1.0.1 && git push --tags` → GitHub Actions construit Windows, macOS et Linux et publie la version.
+Package it with `pyinstaller packaging/transcription-page.spec`. Pushing a `vX.Y.Z` tag makes GitHub Actions build all three systems and publish the release.
 
-`app/web/` et `app/transcription_engine.py` proviennent du site (`outils/synchroniser.py`).
+`app/web/` and `app/transcription_engine.py` are generated from the website's code, so changes made there are overwritten. Describe those in an issue instead of a pull request.
 
-Licence MIT (code de ce dépôt). FFmpeg est fourni comme programme séparé, sous sa propre licence (GPL/LGPL, sources sur ffmpeg.org). Utilise [yt-dlp](https://github.com/yt-dlp/yt-dlp), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com), [pywebview](https://pywebview.flowrl.com). Respectez les conditions d'utilisation des plateformes et les droits des auteurs des vidéos.
+## Support the project
+
+If it saves you time, a star helps other people find it. You can also [support the project](https://transcription.page/en/support/).
+
+## License and credits
+
+[MIT](LICENSE) for the code in this repository. FFmpeg ships as a separate program under its own license (GPL/LGPL).
+
+Built with [yt-dlp](https://github.com/yt-dlp/yt-dlp), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com) and [pywebview](https://pywebview.flowrl.com). Demo video: NASA, which does not endorse this project.
+
+Please respect each platform's terms of use and the rights of video authors.
