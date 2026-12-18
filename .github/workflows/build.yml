@@ -1,0 +1,108 @@
+name: Construire les applications
+
+on:
+  push:
+    tags: ["v*"]          # git tag v1.0.0 && git push --tags  -> nouvelle version publiée
+  workflow_dispatch:       # lancement manuel (fichiers disponibles dans l'onglet Actions)
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-latest
+            name: macos-arm64
+          - os: ubuntu-22.04
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          echo "TP_VERSION=$V" >> "$GITHUB_ENV"
+          python - "$V" <<'EOF'
+          import re, sys
+          p = "app/paths.py"
+          s = open(p, encoding="utf-8").read()
+          open(p, "w", encoding="utf-8").write(re.sub(r'VERSION = "[^"]*"', f'VERSION = "{sys.argv[1]}"', s))
+          EOF
+
+      - name: Dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-build.txt
+
+      - name: ffmpeg et deno
+        run: |
+          python outils/preparer_binaires.py
+          bin/ffmpeg* -hide_banner -encoders | grep -q libopus
+          bin/deno* --version
+
+      - name: Construction (PyInstaller)
+        run: pyinstaller --noconfirm --distpath dist --workpath build packaging/transcription-page.spec
+
+      - name: Test de démarrage
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/transcription-page/transcription-page.exe
+          elif [ "$RUNNER_OS" = "macOS" ]; then EXE="dist/transcription.page.app/Contents/MacOS/transcription-page"
+          else EXE=dist/transcription-page/transcription-page; fi
+          TP_BROWSER=1 BROWSER=true "$EXE" --browser &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:47821/api/health; then echo; OK=1; break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:47821/ | grep -q "transcription"
+          [ "$OK" = "1" ]
+
+      - name: Paquet Windows (installateur)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:TP_VERSION" packaging\windows.iss
+          Compress-Archive -Path dist\transcription-page\* -DestinationPath "release\transcription-page-$env:TP_VERSION-windows-x64-portable.zip"
+
+      - name: Paquet macOS (.dmg)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p release dmg
+          cp -R "dist/transcription.page.app" dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "transcription.page" -srcfolder dmg -ov -format UDZO \
+            "release/transcription-page-$TP_VERSION-macos-arm64.dmg"
+
+      - name: Paquet Linux (.tar.gz)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p release
+          cp packaging/icon.png dist/transcription-page/
+          cp packaging/linux/* dist/transcription-page/
+          chmod +x dist/transcription-page/installer.sh dist/transcription-page/transcription-page
+          tar -C dist -czf "release/transcription-page-$TP_VERSION-linux-x64.tar.gz" transcription-page
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transcription-page-${{ matrix.name }}
+          path: release/*
+
+      - name: Publication de la version
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true

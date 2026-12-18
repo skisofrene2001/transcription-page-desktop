@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transcribe video to text free | transcription.page</title>
+    <meta name="description" content="Paste a YouTube, Instagram, TikTok or Facebook link and get the spoken words as text. Free, no sign-up, with timestamps, summary and SRT export.">
+    <meta name="theme-color" content="#080C26">
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+    <link rel="canonical" href="https://transcription.page/en/">
+    <link rel="alternate" hreflang="fr" href="https://transcription.page/">
+    <link rel="alternate" hreflang="en" href="https://transcription.page/en/">
+    <link rel="alternate" hreflang="ar" href="https://transcription.page/ar/">
+    <link rel="alternate" hreflang="x-default" href="https://transcription.page/">
+    <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="transcription.page">
+    <meta property="og:title" content="Transcribe video to text free | transcription.page">
+    <meta property="og:description" content="Paste a YouTube, Instagram, TikTok or Facebook link and get the spoken words as text. Free, no sign-up, with timestamps, summary and SRT export.">
+    <meta property="og:url" content="https://transcription.page/en/">
+    <meta property="og:image" content="https://transcription.page/img/og-en.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="ar_AR">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Transcribe video to text free | transcription.page">
+    <meta name="twitter:description" content="Paste a YouTube, Instagram, TikTok or Facebook link and get the spoken words as text. Free, no sign-up, with timestamps, summary and SRT export.">
+    <meta name="twitter:image" content="https://transcription.page/img/og-en.png">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "transcription.page", "url": "https://transcription.page/en/", "inLanguage": "en"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "transcription.page", "url": "https://transcription.page/en/", "description": "Paste a YouTube, Instagram, TikTok or Facebook link and get the spoken words as text. Free, no sign-up, with timestamps, summary and SRT export.", "inLanguage": "en", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "browserRequirements": "Requires JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is transcription.page really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. You can transcribe videos without paying and without creating an account. There is nothing to install either: everything happens in your browser, on a phone or a computer. Paste a link, wait a moment, and the text is yours to read, copy or download in the format you need."}}, {"@type": "Question", "name": "Which platforms can I transcribe videos from?", "acceptedAnswer": {"@type": "Answer", "text": "You can paste links from YouTube (regular videos and Shorts), Instagram (Reels and video posts) and TikTok. The video has to be publicly viewable, because our server needs to access it the same way a visitor without an account would. Links to private or restricted content won't work."}}, {"@type": "Question", "name": "How long can a video be?", "acceptedAnswer": {"@type": "Answer", "text": "Videos can be up to 1 hour 30 minutes long: lessons, talks, interviews or podcasts. If the video has captions (most YouTube videos do), the text arrives in seconds. Without captions, the audio goes through speech recognition, which takes a little longer."}}, {"@type": "Question", "name": "Which languages are supported?", "acceptedAnswer": {"@type": "Answer", "text": "The spoken language of the video can be Arabic, French, English, Spanish, German, Italian or Portuguese. Choose it in Settings before you start so the transcription matches the audio. The interface itself is available in Arabic, French and English. Transcripts are not translated: you get the words in the language they were spoken."}}, {"@type": "Question", "name": "How does the tool get the text?", "acceptedAnswer": {"@type": "Answer", "text": "If the platform already provides captions for the video, we use those. If it doesn't, the audio is transcribed with the Whisper large-v3 speech recognition model, through our provider Groq. The quality depends on the recording: clear speech with little background music gives the cleanest text."}}, {"@type": "Question", "name": "Do you keep my videos or transcripts?", "acceptedAnswer": {"@type": "Answer", "text": "No. The audio is downloaded temporarily, then deleted. When speech recognition is needed, it is sent to our provider Groq, under the conditions described in the privacy policy. The transcript is sent back to your browser and is not stored on our server. Your history of past transcriptions lives only in your own browser, and you can clear it at any time from the History panel."}}, {"@type": "Question", "name": "Does it work on my phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. There is no app to install: the site works in your phone's browser just as it does on a computer. Copy the link from the YouTube, Instagram, TikTok or Facebook app with the Share button, open transcription.page and paste it into the box."}}]}</script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;500;600&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Google Analytics : l'identifiant se règle dans site_config.json -->
+    <script src="/config.js"></script>
+
+    <link rel="stylesheet" href="/css/animations.css?v=1ad3b30786">
+    <link rel="stylesheet" href="/css/style.css?v=73e74ef091">
+
+    <script src="/js/vendor/three.min.js" defer></script>
+    <script src="/js/vendor/gsap.min.js" defer></script>
+    
+    <link rel="stylesheet" href="/desktop.css">
+</head>
+<body>
+    <canvas id="wave-canvas" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- ============ En-tête ============ -->
+    <header class="topbar" id="topbar">
+        <a class="brand" href="/en/" aria-label="transcription.page">
+            <span class="brand-mark" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <span class="brand-name">transcription<span class="brand-tld">.page</span></span>
+        </a>
+
+        <nav class="topbar-actions">
+            <div class="lang-switch" id="lang-switch">
+                <button class="icon-btn lang-btn" id="lang-btn" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria="nav.language" aria-label="Change language">
+                    <span class="flag" id="lang-current-flag" data-flag="us"></span>
+                    <span class="lang-code" id="lang-current-code">EN</span>
+                    <span class="ico ico-sm" data-icon="chevron"></span>
+                </button>
+                <ul class="menu lang-menu" id="lang-menu"><li><a href="/ar/" hreflang="ar" lang="ar" data-lang="ar"><span class="flag" data-flag="dz"></span><span class="menu-label">العربية</span><span class="menu-hint">AR</span></a></li><li><a href="/" hreflang="fr" lang="fr" data-lang="fr"><span class="flag" data-flag="fr"></span><span class="menu-label">Français</span><span class="menu-hint">FR</span></a></li><li><a href="/en/" hreflang="en" lang="en" data-lang="en" class="current" aria-current="page"><span class="flag" data-flag="us"></span><span class="menu-label">English</span><span class="menu-hint">EN</span></a></li></ul>
+            </div>
+
+            <button class="icon-btn" id="btn-history" data-i18n-aria="nav.history" aria-label="History">
+                <span class="ico" data-icon="history"></span>
+                <span class="btn-text" data-i18n="nav.history">History</span>
+                <span class="count-dot" id="history-count" hidden>0</span>
+            </button>
+
+            <button class="icon-btn icon-only" id="btn-sound" data-i18n-aria="nav.sound" aria-label="Turn sounds on or off" aria-pressed="true">
+                <span class="ico" data-icon="volume"></span>
+            </button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- ============ Héros + saisie ============ -->
+        <section class="hero" id="hero">
+            <div class="hero-inner">
+                <h1 class="hero-title" id="hero-title">Turn any video into text</h1>
+                <p class="hero-sub">Paste a YouTube, Instagram, TikTok or Facebook link and get a clean transcript in your browser. Free, no account needed.</p>
+
+                <div class="omnibar" id="omnibar" data-platform="none">
+                    <div class="omnibar-glow" aria-hidden="true"></div>
+                    <div class="omnibar-row">
+                        <span class="platform-slot" id="platform-slot" aria-hidden="true">
+                            <span class="ico" data-icon="link"></span>
+                        </span>
+                        <label class="sr-only" for="url-input" data-i18n="input.label">Video link</label>
+                        <input type="url" id="url-input" dir="ltr" autocomplete="off" spellcheck="false"
+                               placeholder="https://www.youtube.com/shorts/…" data-i18n-ph="input.ph">
+                        <button class="ghost-btn" id="btn-clear" hidden data-i18n-aria="input.clear" aria-label="Clear link">
+                            <span class="ico" data-icon="close"></span>
+                        </button>
+                        <button class="ghost-btn paste-btn" id="btn-paste">
+                            <span class="ico" data-icon="paste"></span>
+                            <span data-i18n="btn.paste">Paste</span>
+                        </button>
+                        <button class="primary-btn" id="btn-transcribe">
+                            <span class="primary-btn-fill" aria-hidden="true"></span>
+                            <span class="primary-btn-label">
+                                <span class="ico" data-icon="spark"></span>
+                                <span data-i18n="btn.transcribe">Transcribe</span>
+                            </span>
+                        </button>
+                    </div>
+                    <div class="omnibar-foot">
+                        <span class="detect-label" id="detect-label" data-i18n="detect.none">YouTube, Instagram, TikTok and Facebook are detected automatically</span>
+                        <div class="foot-actions">
+                            <label class="lang-pick" id="lang-pick">
+                                <span class="ico ico-sm" data-icon="globe"></span>
+                                <span class="sr-only" data-i18n="set.lang">Transcript language</span>
+                                <select id="select-language">
+                                    <option value="auto" selected data-i18n="lang.auto">Video’s original language</option>
+                                    <optgroup id="lang-subs" label="Sous-titres disponibles" hidden></optgroup>
+                                    <optgroup id="lang-spoken" label="Forcer la langue parlée">
+                                        <option value="ar" data-i18n="lang.ar">Arabic</option>
+                                        <option value="ar-darija" data-i18n="lang.darija">Darija (Maghrebi Arabic)</option>
+                                        <option value="fr" data-i18n="lang.fr">French</option>
+                                        <option value="en" data-i18n="lang.en">English</option>
+                                        <option value="es" data-i18n="lang.es">Spanish</option>
+                                        <option value="de" data-i18n="lang.de">German</option>
+                                        <option value="it" data-i18n="lang.it">Italian</option>
+                                        <option value="pt" data-i18n="lang.pt">Portuguese</option>
+                                    </optgroup>
+                                </select>
+                            </label>
+                            <button class="text-btn" id="btn-settings" aria-expanded="false" aria-controls="settings">
+                                <span class="ico ico-sm" data-icon="sliders"></span>
+                                <span data-i18n="btn.settings">Settings</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="settings" id="settings">
+                        <div class="settings-grid">
+                            <label class="field">
+                                <span class="field-label" data-i18n="set.engine">Method</span>
+                                <select id="select-engine">
+                                    <option value="auto" data-i18n="engine.auto">Automatic (captions, then Whisper)</option>
+                                    <option value="whisper" data-i18n="engine.whisper">Whisper only (most accurate)</option>
+                                    <option value="api" data-i18n="engine.api">Native captions (fastest)</option>
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span class="field-label" data-i18n="set.model">Backup model (Whisper large-v3 by default)</span>
+                                <select id="select-model">
+                                    <option value="tiny" data-i18n="model.tiny">Tiny (fastest)</option>
+                                    <option value="base" selected data-i18n="model.base">Base (balanced)</option>
+                                    <option value="small" data-i18n="model.small">Small (most faithful)</option>
+                                </select>
+                            </label>
+                        <div class="field desktop-key" id="desktop-key"
+                                 data-saved="Key saved on this computer." data-removed="Key removed." data-bad="Groq rejected this key.">
+                                <label class="field-label" for="groq-key">Groq key (free, optional)</label>
+                                <div class="desktop-key-row">
+                                    <input type="password" id="groq-key" autocomplete="off" spellcheck="false" dir="ltr" placeholder="gsk_…">
+                                    <button type="button" class="text-btn" id="groq-key-save">Save</button>
+                                </div>
+                                <small class="desktop-key-hint">Fast and accurate; enables Darija, translation and the AI tab. Without a key: Whisper on this computer.
+                                    <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a key</a></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Plateformes supportées / exemples -->
+                <div class="platform-row" id="platform-row">
+                    <span class="platform-row-label" data-i18n="demo.label">No link at hand? Try an example:</span>
+                    <div class="demo-list">
+                        <button class="demo-chip" data-sample="youtube" data-platform="youtube">
+                            <span class="plogo" data-logo="youtube"></span>
+                            <span class="demo-text">
+                                <strong>YouTube</strong>
+                                <small data-i18n="demo.yt">Trading Short</small>
+                            </span>
+                        </button>
+                        <button class="demo-chip" data-sample="instagram" data-platform="instagram">
+                            <span class="plogo" data-logo="instagram"></span>
+                            <span class="demo-text">
+                                <strong>Instagram</strong>
+                                <small data-i18n="demo.ig">Productivity Reel</small>
+                            </span>
+                        </button>
+                        <button class="demo-chip" data-sample="tiktok" data-platform="tiktok">
+                            <span class="plogo" data-logo="tiktok"></span>
+                            <span class="demo-text">
+                                <strong>TikTok</strong>
+                                <small data-i18n="demo.tt">AI video</small>
+                            </span>
+                        </button>
+                        <button class="demo-chip" data-sample="facebook" data-platform="facebook">
+                            <span class="plogo" data-logo="facebook"></span>
+                            <span class="demo-text">
+                                <strong>Facebook</strong>
+                                <small data-i18n="demo.fb">Bread recipe Reel</small>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Progression -->
+                <div class="progress" id="progress" hidden aria-live="polite">
+                    <div class="progress-head">
+                        <span class="progress-title" id="progress-title" data-i18n="progress.title">Transcribing</span>
+                        <span class="progress-pct" id="progress-pct">0%</span>
+                    </div>
+                    <div class="progress-bar"><span id="progress-fill"></span></div>
+                    <ol class="steps">
+                        <li class="step" data-step="0"><span class="step-dot"><span class="ico ico-sm" data-icon="link"></span></span><span data-i18n="step.1">Reading the link</span></li>
+                        <li class="step" data-step="1"><span class="step-dot"><span class="ico ico-sm" data-icon="download"></span></span><span data-i18n="step.2">Fetching the audio</span></li>
+                        <li class="step" data-step="2"><span class="step-dot"><span class="ico ico-sm" data-icon="mic"></span></span><span data-i18n="step.3">Recognising speech</span></li>
+                        <li class="step" data-step="3"><span class="step-dot"><span class="ico ico-sm" data-icon="text"></span></span><span data-i18n="step.4">Laying out the text</span></li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Résultat ============ -->
+        <section class="result" id="result" hidden>
+            <div class="notice" id="notice" hidden>
+                <span class="ico" data-icon="alert"></span>
+                <p id="notice-text"></p>
+            </div>
+
+            <div class="result-grid">
+                <!-- Colonne média -->
+                <aside class="media">
+                    <div class="media-thumb">
+                        <img id="media-img" alt="">
+                        <span class="media-badge" id="media-badge"><span class="plogo" id="media-logo"></span><span id="media-platform"></span></span>
+                        <span class="media-duration" id="media-duration">--:--</span>
+                    </div>
+                    <h2 class="media-title" id="media-title" dir="auto"></h2>
+                    <p class="media-author" id="media-author" dir="auto"></p>
+                    <p class="media-lang" id="media-lang" hidden></p>
+                    <a class="media-link" id="media-link" target="_blank" rel="noopener" hidden>
+                        <span data-i18n="media.open">Open the video</span>
+                        <span class="ico ico-sm" data-icon="external"></span>
+                    </a>
+
+                    <dl class="stats">
+                        <div class="stat"><dt data-i18n="stat.words">Words</dt><dd><span id="stat-words" class="num">0</span></dd></div>
+                        <div class="stat"><dt data-i18n="stat.read">Reading</dt><dd><span id="stat-read" class="num">0</span> <small data-i18n="unit.min">min</small></dd></div>
+                        <div class="stat"><dt data-i18n="stat.wpm">Pace</dt><dd><span id="stat-wpm" class="num">0</span> <small data-i18n="unit.wpm">words/min</small></dd></div>
+                        <div class="stat"><dt data-i18n="stat.time">Processing</dt><dd><span id="stat-time" class="num">0</span> <small>s</small></dd></div>
+                    </dl>
+
+                    <button class="outline-btn" id="btn-new">
+                        <span class="ico" data-icon="plus"></span>
+                        <span data-i18n="btn.new">New transcription</span>
+                    </button>
+                </aside>
+
+                <!-- Feuille -->
+                <div class="sheet-wrap">
+                    <div class="toolbar">
+                        <div class="tabs" role="tablist" id="tabs">
+                            <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
+                            <button role="tab" class="tab active" data-tab="text" aria-selected="true" data-i18n="tab.text">Text</button>
+                            <button role="tab" class="tab" data-tab="segments" aria-selected="false" data-i18n="tab.segments">Timestamped</button>
+                            <button role="tab" class="tab tab-ai" data-tab="ai" aria-selected="false"><span class="ico ico-sm" data-icon="spark"></span><span data-i18n="tab.ai">Use it</span></button>
+                            <button role="tab" class="tab" data-tab="subs" aria-selected="false" data-i18n="tab.subs">Subtitles</button>
+                        </div>
+
+                        <div class="toolbar-actions">
+                            <div class="menu-wrap">
+                                <button class="tool-btn primary" id="btn-copy">
+                                    <span class="ico" data-icon="copy"></span>
+                                    <span data-i18n="btn.copy">Copy</span>
+                                </button>
+                                <button class="tool-btn primary split" id="btn-copy-more" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="btn.copyMore" aria-label="More copy formats">
+                                    <span class="ico ico-sm" data-icon="chevron"></span>
+                                </button>
+                                <ul class="menu" id="copy-menu" role="menu">
+                                    <li><button role="menuitem" data-copy="text"><span class="ico" data-icon="text"></span><span class="menu-label" data-i18n="copy.text">Text in paragraphs</span></button></li>
+                                    <li><button role="menuitem" data-copy="lines"><span class="ico" data-icon="lines"></span><span class="menu-label" data-i18n="copy.lines">One sentence per line</span></button></li>
+                                    <li><button role="menuitem" data-copy="ts"><span class="ico" data-icon="clock"></span><span class="menu-label" data-i18n="copy.ts">With timestamps</span></button></li>
+                                    <li><button role="menuitem" data-copy="ai"><span class="ico" data-icon="chat"></span><span class="menu-label" data-i18n="copy.ai">For an AI (ChatGPT, Claude…)</span></button></li>
+                                </ul>
+                            </div>
+                            <div class="menu-wrap">
+                                <button class="tool-btn" id="btn-translate" aria-haspopup="menu" aria-expanded="false">
+                                    <span class="ico" data-icon="translate"></span>
+                                    <span id="translate-label" data-i18n="btn.translate">Translate</span>
+                                </button>
+                                <ul class="menu translate-menu" id="translate-menu" role="menu">
+                                    <li><button role="menuitem" data-tr="orig"><span class="ico" data-icon="text"></span><span class="menu-label" data-i18n="tr.original">Original text</span></button></li>
+                                    <li><button role="menuitem" data-tr="en"><span class="fmt">EN</span><span class="menu-label">English</span></button></li>
+                                    <li><button role="menuitem" data-tr="fr"><span class="fmt">FR</span><span class="menu-label">Français</span></button></li>
+                                    <li><button role="menuitem" data-tr="ar"><span class="fmt">AR</span><span class="menu-label">العربية</span></button></li>
+                                    <li><button role="menuitem" data-tr="es"><span class="fmt">ES</span><span class="menu-label">Español</span></button></li>
+                                    <li><button role="menuitem" data-tr="de"><span class="fmt">DE</span><span class="menu-label">Deutsch</span></button></li>
+                                    <li><button role="menuitem" data-tr="it"><span class="fmt">IT</span><span class="menu-label">Italiano</span></button></li>
+                                    <li><button role="menuitem" data-tr="pt"><span class="fmt">PT</span><span class="menu-label">Português</span></button></li>
+                                    <li><button role="menuitem" data-tr="tr"><span class="fmt">TR</span><span class="menu-label">Türkçe</span></button></li>
+                                    <li><button role="menuitem" data-tr="ru"><span class="fmt">RU</span><span class="menu-label">Русский</span></button></li>
+                                    <li><button role="menuitem" data-tr="zh"><span class="fmt">ZH</span><span class="menu-label">中文</span></button></li>
+                                    <li><button role="menuitem" data-tr="ja"><span class="fmt">JA</span><span class="menu-label">日本語</span></button></li>
+                                    <li><button role="menuitem" data-tr="ko"><span class="fmt">KO</span><span class="menu-label">한국어</span></button></li>
+                                    <li><button role="menuitem" data-tr="hi"><span class="fmt">HI</span><span class="menu-label">हिन्दी</span></button></li>
+                                    <li><button role="menuitem" data-tr="id"><span class="fmt">ID</span><span class="menu-label">Bahasa Indonesia</span></button></li>
+                                    <li><button role="menuitem" data-tr="nl"><span class="fmt">NL</span><span class="menu-label">Nederlands</span></button></li>
+                                </ul>
+                            </div>
+                            <div class="menu-wrap">
+                                <button class="tool-btn" id="btn-export" aria-haspopup="menu" aria-expanded="false">
+                                    <span class="ico" data-icon="download"></span>
+                                    <span data-i18n="btn.export">Export</span>
+                                </button>
+                                <ul class="menu" id="export-menu" role="menu">
+                                    <li><button role="menuitem" data-format="txt"><span class="fmt">TXT</span><span class="menu-label" data-i18n="exp.txt">Plain text</span></button></li>
+                                    <li><button role="menuitem" data-format="md"><span class="fmt">MD</span><span class="menu-label" data-i18n="exp.md">Markdown with summary</span></button></li>
+                                    <li><button role="menuitem" data-format="srt"><span class="fmt">SRT</span><span class="menu-label" data-i18n="exp.srt">SubRip subtitles</span></button></li>
+                                    <li><button role="menuitem" data-format="vtt"><span class="fmt">VTT</span><span class="menu-label" data-i18n="exp.vtt">WebVTT subtitles</span></button></li>
+                                    <li><button role="menuitem" data-format="json"><span class="fmt">JSON</span><span class="menu-label" data-i18n="exp.json">Full data</span></button></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <article class="sheet" id="sheet">
+                        <div class="sheet-bar">
+                            <div class="search">
+                                <span class="ico ico-sm" data-icon="search"></span>
+                                <input type="search" id="search-input" data-i18n-ph="search.ph" placeholder="Search the text">
+                                <span class="search-count" id="search-count"></span>
+                            </div>
+                            <button class="bi-toggle" id="btn-bilingual" aria-pressed="false" hidden>
+                                <span class="ico ico-sm" data-icon="columns"></span><span data-i18n="tr.bilingual">Original + translation</span>
+                            </button>
+                            <div class="seg-toggle" id="layout-toggle" role="radiogroup">
+                                <button role="radio" class="active" aria-checked="true" data-layout="para" data-i18n-title="layout.para" title="Text grouped into paragraphs">
+                                    <span class="ico ico-sm" data-icon="text"></span><span data-i18n="layout.paraShort">Paragraphs</span>
+                                </button>
+                                <button role="radio" aria-checked="false" data-layout="lines" data-i18n-title="layout.lines" title="One sentence per line">
+                                    <span class="ico ico-sm" data-icon="lines"></span><span data-i18n="layout.linesShort">Lines</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="view active" id="view-text">
+                            <div class="reading" id="reading" dir="auto"></div>
+                        </div>
+
+                        <div class="view" id="view-segments">
+                            <ol class="segments" id="segments" dir="auto"></ol>
+                        </div>
+
+                        <div class="view" id="view-ai">
+                            <div class="ai" id="ai">
+                                <div class="ai-home" id="ai-home">
+                                    <div class="ai-head">
+                                        <div>
+                                            <h3 class="ai-title" data-i18n="ai.title">What do you want to do with this video?</h3>
+                                            <p class="ai-sub" data-i18n="ai.sub">Pick a tool: the AI works on the transcript and answers in a few seconds.</p>
+                                        </div>
+                                        <label class="ai-lang">
+                                            <span data-i18n="ai.lang">Output language</span>
+                                            <select id="ai-lang"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="nl">Nederlands</option></select>
+                                        </label>
+                                    </div>
+                                    <form class="ai-ask" id="ai-ask" autocomplete="off">
+                                        <span class="ico" data-icon="chat"></span>
+                                        <input id="ai-question" type="text" maxlength="500" dir="auto" data-i18n-ph="ai.askPh" placeholder="Ask a question about the video…">
+                                        <button type="submit" class="ai-ask-btn"><span data-i18n="ai.askBtn">Ask</span><span class="ico ico-sm" data-icon="send"></span></button>
+                                    </form>
+                                    <div class="ai-grid" id="ai-grid">
+                                    <button class="ai-card" data-ai="summary" style="--i:0">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="spark"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.summary.t">Summary</span>
+                                        <span class="ai-card-d" data-i18n="ai.summary.d">The essentials in a one-minute read</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="study" style="--i:1">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="graduation"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.study.t">Study sheet</span>
+                                        <span class="ai-card-d" data-i18n="ai.study.d">Key concepts, definitions and exam questions</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="quiz" style="--i:2">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="help"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.quiz.t">Quiz</span>
+                                        <span class="ai-card-d" data-i18n="ai.quiz.d">8 questions to test what you remember</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="explain" style="--i:3">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="bulb"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.explain.t">Explain simply</span>
+                                        <span class="ai-card-d" data-i18n="ai.explain.d">Like to a friend who hasn’t seen the video</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="outline" style="--i:4">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="outline"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.outline.t">Detailed outline</span>
+                                        <span class="ai-card-d" data-i18n="ai.outline.d">The video’s structure, part by part</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="chapters" style="--i:5">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="clock"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.chapters.t">YouTube chapters</span>
+                                        <span class="ai-card-d" data-i18n="ai.chapters.d">Ready to paste into the description</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="steps" style="--i:6">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="steps"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.steps.t">Steps &amp; recipe</span>
+                                        <span class="ai-card-d" data-i18n="ai.steps.d">Ingredients, tools and numbered steps</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="quotes" style="--i:7">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="quote"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.quotes.t">Key quotes</span>
+                                        <span class="ai-card-d" data-i18n="ai.quotes.d">The strongest lines, with their exact time</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="article" style="--i:8">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="pen"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.article.t">Blog article</span>
+                                        <span class="ai-card-d" data-i18n="ai.article.d">The video rewritten as a structured article</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="social" style="--i:9">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="share"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.social.t">Social posts</span>
+                                        <span class="ai-card-d" data-i18n="ai.social.d">LinkedIn, X and Instagram</span>
+                                    </button>
+                                    </div>
+                                    <div class="ai-ext" id="ai-ext">
+                                        <div class="ai-ext-text">
+                                            <strong data-i18n="ai.extTitle">Continue in your favourite AI</strong>
+                                            <span data-i18n="ai.extSub">The transcript is copied with a ready-made prompt: just paste it.</span>
+                                        </div>
+                                        <div class="ai-ext-btns"><button class="ai-ext-btn" data-ext="chatgpt"><span class="ai-ext-dot" data-ext-dot="chatgpt"></span>ChatGPT<span class="ico ico-sm" data-icon="external"></span></button><button class="ai-ext-btn" data-ext="claude"><span class="ai-ext-dot" data-ext-dot="claude"></span>Claude<span class="ico ico-sm" data-icon="external"></span></button><button class="ai-ext-btn" data-ext="gemini"><span class="ai-ext-dot" data-ext-dot="gemini"></span>Gemini<span class="ico ico-sm" data-icon="external"></span></button><button class="ai-ext-btn" data-ext="copilot"><span class="ai-ext-dot" data-ext-dot="copilot"></span>Copilot<span class="ico ico-sm" data-icon="external"></span></button></div>
+                                    </div>
+                                </div>
+
+                                <div class="ai-result" id="ai-result" hidden>
+                                    <div class="ai-result-bar">
+                                        <button class="ai-back" id="ai-back"><span class="ico ico-sm" data-icon="back"></span><span data-i18n="ai.back">All tools</span></button>
+                                        <div class="ai-result-actions">
+                                            <button class="ai-mini" id="ai-copy"><span class="ico ico-sm" data-icon="copy"></span><span data-i18n="btn.copy">Copy</span></button>
+                                            <button class="ai-mini" id="ai-download"><span class="ico ico-sm" data-icon="download"></span><span dir="ltr">.md</span></button>
+                                            <button class="ai-mini icon-only" id="ai-redo" data-i18n-title="ai.redo" title="Generate again" data-i18n-aria="ai.redo" aria-label="Generate again"><span class="ico ico-sm" data-icon="refresh"></span></button>
+                                        </div>
+                                    </div>
+                                    <div class="ai-result-head">
+                                        <span class="ai-card-ico" id="ai-result-ico"></span>
+                                        <div>
+                                            <h3 class="ai-result-title" id="ai-result-title"></h3>
+                                            <p class="ai-result-q" id="ai-result-q" dir="auto" hidden></p>
+                                        </div>
+                                    </div>
+                                    <div class="ai-loading" id="ai-loading" hidden>
+                                        <div class="ai-loading-head"><span class="ai-spinner" aria-hidden="true"></span><span id="ai-loading-text" aria-live="polite"></span></div>
+                                        <div class="ai-loading-bar"><i id="ai-loading-fill"></i></div>
+                                        <div class="ai-skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                                    </div>
+                                    <div class="ai-body md" id="ai-body" dir="auto"></div>
+                                    <p class="ai-note" id="ai-note" hidden><span class="ico ico-sm" data-icon="alert"></span><span data-i18n="ai.note">AI-generated from the transcript: check important facts in the video.</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="view" id="view-subs">
+                            <div class="subs-switch seg-toggle" id="subs-toggle">
+                                <button class="active" data-subs="srt">SRT</button>
+                                <button data-subs="vtt">WebVTT</button>
+                            </div>
+                            <pre class="subs-code" id="subs-code" dir="ltr"></pre>
+                        </div>
+                    </article>
+                </div>
+            </div>
+            <form class="fb" id="fb" hidden novalidate>
+                <fieldset class="fb-rate">
+                    <legend data-i18n="fb.title">How was this transcription?</legend>
+                    <div class="fb-stars" id="fb-stars">
+                        <label><input type="radio" name="rating" value="1" aria-label="1 / 5"><span aria-hidden="true">★</span></label>
+                        <label><input type="radio" name="rating" value="2" aria-label="2 / 5"><span aria-hidden="true">★</span></label>
+                        <label><input type="radio" name="rating" value="3" aria-label="3 / 5"><span aria-hidden="true">★</span></label>
+                        <label><input type="radio" name="rating" value="4" aria-label="4 / 5"><span aria-hidden="true">★</span></label>
+                        <label><input type="radio" name="rating" value="5" aria-label="5 / 5"><span aria-hidden="true">★</span></label>
+                    </div>
+                </fieldset>
+                <div class="fb-more" id="fb-more" hidden>
+                    <label class="fb-label" for="fb-msg" data-i18n="fb.label">Anything that would help us improve the site (optional)</label>
+                    <textarea id="fb-msg" maxlength="1000" rows="4" dir="auto"></textarea>
+                    <input class="fb-hp" type="text" name="website" id="fb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+                    <div class="fb-foot">
+                        <span class="fb-note" data-i18n="fb.note">Only read by the site team. Please don’t include personal data.</span>
+                        <span class="fb-count" id="fb-count" dir="ltr">0 / 1000</span>
+                        <button class="fb-send" type="submit" id="fb-send" data-i18n="fb.send">Send</button>
+                    </div>
+                </div>
+                <p class="fb-status" id="fb-status" role="status" aria-live="polite"></p>
+            </form>
+            <a class="don-banner" id="don-banner" href="https://transcription.page/en/support/" target="_blank" rel="noopener">
+                <span class="don-banner-glow" aria-hidden="true"></span>
+                <span class="don-banner-coins" aria-hidden="true">
+                    <img src="/img/coins/usdt.svg" alt="" width="56" height="56">
+                    <img src="/img/coins/btc.svg" alt="" width="56" height="56">
+                    <img src="/img/coins/eth.svg" alt="" width="56" height="56">
+                    <img src="/img/coins/sol.svg" alt="" width="56" height="56">
+                    <img src="/img/coins/bnb.svg" alt="" width="56" height="56">
+                </span>
+                <span class="don-banner-body">
+                    <span class="don-banner-kicker"><span class="don-banner-heart" aria-hidden="true">❤</span><span data-i18n="don.kicker">Free and ad-free</span></span>
+                    <span class="don-banner-title" data-i18n="don.title">Did this text save you time?</span>
+                    <span class="don-banner-saved" id="don-saved" hidden></span>
+                    <span class="don-banner-text" data-i18n="don.text">Your donation helps pay for transcription.page’s hosting and domain name.</span>
+                </span>
+                <span class="don-banner-cta">
+                    <span class="don-banner-btn"><span data-i18n="don.btn">Donate</span><span class="don-banner-arrow" aria-hidden="true">→</span></span>
+                    <span class="don-banner-sub">USDT · BTC · ETH · SOL · TON…</span>
+                </span>
+            </a>
+        </section>
+        
+        
+    </main>
+
+    <footer class="site-footer desktop-footer">
+        <div class="footer-brand">
+            <span class="brand">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="brand-name">transcription<span class="brand-tld">.page</span></span>
+            </span>
+            <p>Desktop app: your transcripts stay on this computer.</p>
+            <p class="desktop-links"><a href="https://transcription.page/en/" target="_blank" rel="noopener">Website</a>
+            · <a href="https://transcription.page/en/support/" target="_blank" rel="noopener">Support the project</a>
+            · <span class="desktop-version" id="desktop-version"></span></p>
+        </div>
+    </footer>
+
+    <!-- ============ Historique ============ -->
+    <div class="drawer-scrim" id="drawer-scrim"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+        <div class="drawer-head">
+            <h2 id="drawer-title" data-i18n="history.title">History</h2>
+            <button class="text-btn" id="btn-history-clear" data-i18n="history.clear">Clear all</button>
+            <button class="icon-btn icon-only" id="btn-drawer-close" data-i18n-aria="btn.close" aria-label="Close">
+                <span class="ico" data-icon="close"></span>
+            </button>
+        </div>
+        <div class="drawer-list" id="history-list"></div>
+        <div class="drawer-foot">
+            <p class="drawer-note" id="history-info"></p>
+            <div class="drawer-actions">
+                <button class="text-btn" id="btn-history-export" data-i18n-title="history.exportHint" title="Download your whole history as a file (backup or another device)">
+                    <span class="ico" data-icon="download"></span><span data-i18n="history.export">Export</span>
+                </button>
+                <button class="text-btn" id="btn-history-import" data-i18n-title="history.importHint" title="Add a history exported from a file">
+                    <span class="ico" data-icon="upload"></span><span data-i18n="history.import">Import</span>
+                </button>
+                <input type="file" id="history-file" accept=".json,application/json" hidden>
+            </div>
+        </div>
+    </aside>
+
+    
+
+    <!-- ============ Toast ============ -->
+    <div class="toast" id="toast" role="status" aria-live="polite">
+        <span class="toast-icon" id="toast-icon"></span>
+        <span id="toast-text"></span>
+    </div>
+
+    <script src="/js/icons.js?v=f535f21a16" defer></script>
+    <script src="/js/i18n-dict.js?v=c4f7e278df" defer></script>
+    <script src="/js/i18n.js?v=b37e87804e" defer></script>
+    <script src="/js/site.js?v=c6fba06f39" defer></script>
+    
+    <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
+    <script src="/js/three-bg.js?v=ba913f4666" defer></script>
+    <script src="/js/app.js?v=47acd2bb31" defer></script>
+    
+    <script src="/desktop.js" defer></script>
+</body>
+</html>

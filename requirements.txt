@@ -1,0 +1,10 @@
+# yt-dlp n'est pas figé : chaque construction prend la dernière version (YouTube change souvent)
+yt-dlp[default]
+youtube-transcript-api>=1.2
+faster-whisper>=1.2,<2
+fastapi>=0.115
+uvicorn>=0.30
+requests>=2.32
+numpy>=2
+pywebview>=6.2,<7
+imageio-ffmpeg>=0.6

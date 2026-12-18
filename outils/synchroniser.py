@@ -1,0 +1,174 @@
+"""
+synchroniser.py
+Met a jour la version de bureau a partir du site transcription.page (dossier parent) :
+- copie le moteur (backend/transcription_engine.py) dans app/
+- construit le site (construire-site.py --dev) et n'en garde que l'outil (FR, EN, AR),
+  sans statistiques, cookies, pages SEO ni liens internes au site.
+
+A lancer depuis le projet du site, avant chaque nouvelle version :
+    python desktop/outils/synchroniser.py
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DESKTOP = os.path.dirname(HERE)
+SITE = os.path.dirname(DESKTOP)
+APP = os.path.join(DESKTOP, "app")
+WEB = os.path.join(APP, "web")
+
+SITE_URL = "https://transcription.page"
+VENDOR = {
+    "three.min.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+    "gsap.min.js": "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
+}
+
+# Textes propres a la version de bureau
+TXT = {
+    "fr": {
+        "footer": "Application de bureau : vos transcriptions restent sur cet ordinateur.",
+        "site": "Site web", "support": "Soutenir le projet", "support_path": "/soutenir/",
+        "key": "Clé Groq (gratuite, facultative)",
+        "key_hint": "Rapide et précise, active la darija, la traduction et l’onglet IA. Sans clé : Whisper sur cet ordinateur.",
+        "key_get": "Obtenir une clé", "key_save": "Enregistrer",
+        "key_saved": "Clé enregistrée sur cet ordinateur.", "key_removed": "Clé supprimée.",
+        "key_bad": "Clé refusée par Groq.", "key_placeholder": "gsk_…",
+    },
+    "en": {
+        "footer": "Desktop app: your transcripts stay on this computer.",
+        "site": "Website", "support": "Support the project", "support_path": "/en/support/",
+        "key": "Groq key (free, optional)",
+        "key_hint": "Fast and accurate; enables Darija, translation and the AI tab. Without a key: Whisper on this computer.",
+        "key_get": "Get a key", "key_save": "Save",
+        "key_saved": "Key saved on this computer.", "key_removed": "Key removed.",
+        "key_bad": "Groq rejected this key.", "key_placeholder": "gsk_…",
+    },
+    "ar": {
+        "footer": "تطبيق سطح المكتب: تبقى نصوصك على هذا الحاسوب.",
+        "site": "الموقع", "support": "ادعم المشروع", "support_path": "/ar/support/",
+        "key": "مفتاح Groq (مجاني، اختياري)",
+        "key_hint": "سريع ودقيق، ويفعّل الدارجة والترجمة وأدوات الذكاء الاصطناعي. بدون مفتاح: Whisper على هذا الحاسوب.",
+        "key_get": "احصل على مفتاح", "key_save": "حفظ",
+        "key_saved": "تم حفظ المفتاح على هذا الحاسوب.", "key_removed": "تم حذف المفتاح.",
+        "key_bad": "رفضت Groq هذا المفتاح.", "key_placeholder": "gsk_…",
+    },
+}
+
+
+def esc(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def cut(html: str, start: str, end: str, repl: str = "") -> str:
+    """Remplace le bloc qui va de `start` a `end` (inclus). Erreur s'il manque : le gabarit a change."""
+    i = html.find(start)
+    j = html.find(end, i)
+    if i < 0 or j < 0:
+        raise SystemExit(f"[!] Bloc introuvable dans la page : {start[:60]}")
+    return html[:i] + repl + html[j + len(end):]
+
+
+def footer(lang: str) -> str:
+    t = TXT[lang]
+    return f'''<footer class="site-footer desktop-footer">
+        <div class="footer-brand">
+            <span class="brand">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="brand-name">transcription<span class="brand-tld">.page</span></span>
+            </span>
+            <p>{esc(t["footer"])}</p>
+            <p class="desktop-links"><a href="{SITE_URL}{"/" if lang == "fr" else f"/{lang}/"}" target="_blank" rel="noopener">{esc(t["site"])}</a>
+            · <a href="{SITE_URL}{t["support_path"]}" target="_blank" rel="noopener">{esc(t["support"])}</a>
+            · <span class="desktop-version" id="desktop-version"></span></p>
+        </div>
+    </footer>'''
+
+
+def key_field(lang: str) -> str:
+    t = TXT[lang]
+    return f'''<div class="field desktop-key" id="desktop-key"
+                                 data-saved="{esc(t["key_saved"])}" data-removed="{esc(t["key_removed"])}" data-bad="{esc(t["key_bad"])}">
+                                <label class="field-label" for="groq-key">{esc(t["key"])}</label>
+                                <div class="desktop-key-row">
+                                    <input type="password" id="groq-key" autocomplete="off" spellcheck="false" dir="ltr" placeholder="{esc(t["key_placeholder"])}">
+                                    <button type="button" class="text-btn" id="groq-key-save">{esc(t["key_save"])}</button>
+                                </div>
+                                <small class="desktop-key-hint">{esc(t["key_hint"])}
+                                    <a href="https://console.groq.com/keys" target="_blank" rel="noopener">{esc(t["key_get"])}</a></small>
+                            </div>
+                        </div>'''
+
+
+def transform(html: str, lang: str) -> str:
+    # Aucune mesure d'audience ni bandeau cookies
+    html = re.sub(r'\s*<script src="/js/analytics\.js[^"]*"></script>', "", html)
+    html = cut(html, '<div class="consent" id="consent"', "</div>\n    </div>")
+    # Pages SEO et cas d'usage : absents de l'application
+    html = cut(html, '<section class="usecases" id="usages">', "</section>")
+    html = cut(html, '<section class="seo" id="guide">', "</section>")
+    html = cut(html, '<footer class="site-footer">', "</footer>", footer(lang))
+    # Liens vers le site (don) : ouverts dans le navigateur
+    t = TXT[lang]
+    html = re.sub(r'(<a class="don-banner" id="don-banner") href="[^"]*"',
+                  rf'\1 href="{SITE_URL}{t["support_path"]}" target="_blank" rel="noopener"', html)
+    # Bibliotheques en local (pas de CDN)
+    html = html.replace(VENDOR["three.min.js"], "/js/vendor/three.min.js")
+    html = html.replace(VENDOR["gsap.min.js"], "/js/vendor/gsap.min.js")
+    # Champ de la cle Groq dans les reglages
+    i = html.find('<div class="settings-grid">')
+    j = html.find("</div>", html.find('id="select-model"', i))
+    if i < 0 or j < 0:
+        raise SystemExit("[!] Reglages introuvables dans la page")
+    html = html[:j] + key_field(lang) + html[j + len("</div>"):]
+    # Script et styles propres a l'application
+    html = html.replace("</head>", '    <link rel="stylesheet" href="/desktop.css">\n</head>', 1)
+    html = html.replace("</body>", '    <script src="/desktop.js" defer></script>\n</body>', 1)
+    return html
+
+
+def main():
+    os.makedirs(APP, exist_ok=True)
+    shutil.copy2(os.path.join(SITE, "backend", "transcription_engine.py"), os.path.join(APP, "transcription_engine.py"))
+
+    tmp = tempfile.mkdtemp(prefix="tp-desktop-")
+    out = os.path.join(tmp, "site")
+    subprocess.run([sys.executable, os.path.join(SITE, "construire-site.py"), "--out", out, "--dev"], check=True)
+
+    keep = {f for f in ("desktop.js", "desktop.css") if os.path.isfile(os.path.join(WEB, f))}
+    saved = {f: open(os.path.join(WEB, f), "rb").read() for f in keep}
+    shutil.rmtree(WEB, ignore_errors=True)
+    for folder in ("css", "js"):
+        shutil.copytree(os.path.join(out, folder), os.path.join(WEB, folder))
+    # Images : sans les visuels des cas d'usage ni les images de partage
+    shutil.copytree(os.path.join(out, "img"), os.path.join(WEB, "img"),
+                    ignore=shutil.ignore_patterns("usecases", "og-*.png"))
+    os.remove(os.path.join(WEB, "js", "analytics.js"))
+    for f, data in saved.items():
+        with open(os.path.join(WEB, f), "wb") as fh:
+            fh.write(data)
+
+    os.makedirs(os.path.join(WEB, "js", "vendor"), exist_ok=True)
+    for name, url in VENDOR.items():
+        with urllib.request.urlopen(url, timeout=60) as r, open(os.path.join(WEB, "js", "vendor", name), "wb") as f:
+            f.write(r.read())
+
+    for lang, rel in (("fr", "index.html"), ("en", "en/index.html"), ("ar", "ar/index.html")):
+        with open(os.path.join(out, rel), encoding="utf-8") as f:
+            html = transform(f.read(), lang)
+        target = os.path.join(WEB, rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8", newline="\n") as f:
+            f.write(html)
+
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"Version de bureau synchronisee : {WEB}")
+
+
+if __name__ == "__main__":
+    main()
