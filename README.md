@@ -6,6 +6,12 @@ transcription, traduction, résumé, quiz, exports `.txt` `.md` `.srt` `.vtt` `.
 
 *English below · العربية متوفرة في التطبيق*
 
+![Accueil de l'application](docs/accueil.jpg)
+
+| Transcription | Réglages et clé Groq | Interface en arabe |
+|---|---|---|
+| ![Résultat d'une transcription](docs/resultat.jpg) | ![Réglages](docs/reglages.jpg) | ![Interface en arabe](docs/arabe.jpg) |
+
 ## Télécharger
 
 Page **[Releases](../../releases/latest)** :
