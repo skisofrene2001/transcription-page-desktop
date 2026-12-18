@@ -1493,44 +1493,41 @@ SAMPLE_DEMOS = {
         'metadata': {
             'platform': 'youtube',
             'type': 'short',
-            'id': 'EonFX_demo',
-            'title': '3 Règles d\'Or pour Maîtriser le Trading Forex et la Gestion des Risques',
-            'author': '@EonFXtrading',
-            'thumbnail': 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80',
+            'id': 'bio_demo',
+            'title': "La photosynthèse expliquée en 1 minute",
+            'author': '@prof.sciences',
+            'thumbnail': 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=800&auto=format&fit=crop&q=80',
             'duration': 58,
             'duration_formatted': '00:58',
-            'description': 'Conseils stratégiques pour gérer le risque et maintenir une psychologie d\'acier en trading.'
+            'description': "Un rappel express pour réviser la photosynthèse avant l'examen."
         },
         'platform': 'youtube',
         'language': 'fr',
         'engine': 'auto (API + Whisper)',
         'model': 'base',
-        'transcript': "Si vous voulez vraiment réussir dans le trading en 2026, arrêtez de courir après les gains faciles. Première règle : ne risquez jamais plus de 1% de votre capital sur un seul trade. Deuxième règle : définissez toujours votre stop-loss avant même de songer à entrer sur le marché. Votre priorité n'est pas de faire fortune en un jour, c'est de protéger votre capital pour continuer à trader demain. Et troisième règle : maîtrisez vos émotions. Le marché punit l'impatience et récompense la discipline.",
+        'transcript': "Aujourd'hui on révise la photosynthèse en une minute, parfait avant un contrôle. La plante capte la lumière du soleil grâce à la chlorophylle, le pigment vert de ses feuilles. Avec cette énergie, elle transforme l'eau puisée par les racines et le dioxyde de carbone de l'air. Elle fabrique ainsi du glucose, son carburant, et rejette de l'oxygène, celui que nous respirons. Retenez l'équation : eau plus dioxyde de carbone, avec la lumière, donnent glucose plus oxygène.",
         'segments': [
-            {'start': 0.0, 'end': 6.2, 'duration': 6.2, 'start_formatted': '00:00', 'text': "Si vous voulez vraiment réussir dans le trading en 2026, arrêtez de courir après les gains faciles."},
-            {'start': 6.3, 'end': 14.5, 'duration': 8.2, 'start_formatted': '00:06', 'text': "Première règle : ne risquez jamais plus de 1% de votre capital sur un seul trade."},
-            {'start': 14.6, 'end': 24.1, 'duration': 9.5, 'start_formatted': '00:14', 'text': "Deuxième règle : définissez toujours votre stop-loss avant même de songer à entrer sur le marché."},
-            {'start': 24.2, 'end': 38.0, 'duration': 13.8, 'start_formatted': '00:24', 'text': "Votre priorité n'est pas de faire fortune en un jour, c'est de protéger votre capital pour continuer à trader demain."},
-            {'start': 38.1, 'end': 52.4, 'duration': 14.3, 'start_formatted': '00:38', 'text': "Et troisième règle : maîtrisez vos émotions. Le marché punit l'impatience et récompense la discipline."}
+            {'start': 0.0, 'end': 6.2, 'duration': 6.2, 'start_formatted': '00:00', 'text': "Aujourd'hui on révise la photosynthèse en une minute, parfait avant un contrôle."},
+            {'start': 6.3, 'end': 14.5, 'duration': 8.2, 'start_formatted': '00:06', 'text': 'La plante capte la lumière du soleil grâce à la chlorophylle, le pigment vert de ses feuilles.'},
+            {'start': 14.6, 'end': 24.1, 'duration': 9.5, 'start_formatted': '00:14', 'text': "Avec cette énergie, elle transforme l'eau puisée par les racines et le dioxyde de carbone de l'air."},
+            {'start': 24.2, 'end': 38.0, 'duration': 13.8, 'start_formatted': '00:24', 'text': "Elle fabrique ainsi du glucose, son carburant, et rejette de l'oxygène, celui que nous respirons."},
+            {'start': 38.1, 'end': 52.4, 'duration': 14.3, 'start_formatted': '00:38', 'text': "Retenez l'équation : eau plus dioxyde de carbone, avec la lumière, donnent glucose plus oxygène."}
         ],
-        'summary': "Guide pragmatique de gestion de risque et psychologie de trading : limiter la perte à 1% par position, fixer un stop-loss systématique et privilégier la pérennité du capital.",
+        'summary': "Rappel express de la photosynthèse : la chlorophylle capte la lumière pour transformer l'eau et le CO2 en glucose, en libérant de l'oxygène.",
         'key_takeaways': [
-            "Règle 1 : Ne jamais risquer plus de 1% de son capital par position.",
-            "Règle 2 : Définir obligatoirement le Stop-Loss avant d'entrer en position.",
-            "Règle 3 : La préservation du capital prime sur la recherche de gains rapides.",
-            "La discipline psychologique est le facteur discriminant de succès."
+            "La chlorophylle capte l'énergie lumineuse.",
+            "Matières premières : l'eau (racines) et le CO2 (air).",
+            "Produits : du glucose pour la plante, de l'oxygène rejeté.",
+            "Équation : 6 CO2 + 6 H2O → C6H12O6 + 6 O2."
         ],
-        'topics': ["#Trading", "#Forex", "#RiskManagement", "#Discipline", "#Capital", "#Psychologie"],
+        'topics': ["#Biologie", "#Photosynthèse", "#Révision", "#SVT", "#Sciences", "#Bac"],
         'stats': {
-            'word_count': 82,
-            'reading_time_minutes': 0.5,
+            'word_count': 76,
+            'reading_time_minutes': 0.4,
             'wpm': 85,
             'processing_time_seconds': 1.2
         },
-        'exports': {
-            'srt': "1\n00:00:00,000 --> 00:00:06,200\nSi vous voulez vraiment réussir dans le trading en 2026, arrêtez de courir après les gains faciles.\n\n2\n00:00:06,300 --> 00:00:14,500\nPremière règle : ne risquez jamais plus de 1% de votre capital sur un seul trade.\n\n3\n00:00:14,600 --> 00:00:24,100\nDeuxième règle : définissez toujours votre stop-loss avant même de songer à entrer sur le marché.\n\n4\n00:00:24,200 --> 00:00:38,000\nVotre priorité n'est pas de faire fortune en un jour, c'est de protéger votre capital pour continuer à trader demain.\n\n5\n00:00:38,100 --> 00:00:52,400\nEt troisième règle : maîtrisez vos émotions. Le marché punit l'impatience et récompense la discipline.",
-            'vtt': "WEBVTT\n\n00:00:00.000 --> 00:00:06.200\nSi vous voulez vraiment réussir dans le trading en 2026, arrêtez de courir après les gains faciles.\n\n00:00:06.300 --> 00:00:14.500\nPremière règle : ne risquez jamais plus de 1% de votre capital sur un seul trade.\n\n00:00:14.600 --> 00:00:24.100\nDeuxième règle : définissez toujours votre stop-loss avant même de songer à entrer sur le marché.\n\n00:00:24.200 --> 00:00:38.000\nVotre priorité n'est pas de faire fortune en un jour, c'est de protéger votre capital pour continuer à trader demain.\n\n00:00:38.100 --> 00:00:52.400\nEt troisième règle : maîtrisez vos émotions. Le marché punit l'impatience et récompense la discipline."
-        }
+        'exports': {}
     },
     'instagram': {
         'status': 'success',
@@ -1659,6 +1656,10 @@ SAMPLE_DEMOS = {
         }
     }
 }
+SAMPLE_DEMOS['youtube']['exports'] = {
+    'srt': generate_srt(SAMPLE_DEMOS['youtube']['segments']),
+    'vtt': generate_vtt(SAMPLE_DEMOS['youtube']['segments'])
+}
 SAMPLE_DEMOS['facebook']['exports'] = {
     'srt': generate_srt(SAMPLE_DEMOS['facebook']['segments']),
     'vtt': generate_vtt(SAMPLE_DEMOS['facebook']['segments'])
@@ -1671,23 +1672,23 @@ SAMPLE_DEMOS['facebook']['exports'] = {
 SAMPLE_TEXTS = {
     'ar': {
         'youtube': {
-            'title': "3 قواعد ذهبية للتداول وإدارة المخاطر",
-            'description': "نصائح عملية لإدارة المخاطر والتحكم في الأعصاب أثناء التداول.",
+            'title': "التركيب الضوئي في دقيقة واحدة",
+            'description': "مراجعة سريعة للتركيب الضوئي قبل الامتحان.",
             'segments': [
-                "إذا كنت تريد النجاح فعلًا في التداول سنة 2026، فتوقّف عن مطاردة الأرباح السهلة.",
-                "القاعدة الأولى: لا تخاطر أبدًا بأكثر من 1% من رأس مالك في صفقة واحدة.",
-                "القاعدة الثانية: حدّد دائمًا وقف الخسارة قبل أن تفكّر حتى في دخول السوق.",
-                "أولويتك ليست أن تصبح غنيًا في يوم واحد، بل أن تحمي رأس مالك لتواصل التداول غدًا.",
-                "والقاعدة الثالثة: تحكّم في مشاعرك. السوق يعاقب التسرّع ويكافئ الانضباط.",
+                "اليوم نراجع التركيب الضوئي في دقيقة واحدة، مثالي قبل الفرض.",
+                "يلتقط النبات ضوء الشمس بفضل اليخضور، وهو الصبغة الخضراء في أوراقه.",
+                "وبهذه الطاقة يحوّل الماء الذي تمتصّه الجذور وثاني أكسيد الكربون الموجود في الهواء.",
+                "فيصنع الغلوكوز، وهو وقوده، ويطلق الأكسجين الذي نتنفّسه.",
+                "احفظ المعادلة: الماء مع ثاني أكسيد الكربون، بوجود الضوء، يعطيان الغلوكوز والأكسجين.",
             ],
-            'summary': "دليل عملي لإدارة المخاطر في التداول: خسارة لا تتجاوز 1% في كل صفقة، ووقف خسارة محدّد مسبقًا، وحماية رأس المال قبل كل شيء.",
+            'summary': "مراجعة سريعة للتركيب الضوئي: يلتقط اليخضور الضوء ليحوّل الماء وثاني أكسيد الكربون إلى غلوكوز مع إطلاق الأكسجين.",
             'key_takeaways': [
-                "القاعدة 1: لا تخاطر بأكثر من 1% من رأس المال في الصفقة.",
-                "القاعدة 2: حدّد وقف الخسارة قبل الدخول.",
-                "القاعدة 3: حماية رأس المال أهم من الربح السريع.",
-                "الانضباط النفسي هو ما يصنع الفرق.",
+                "اليخضور يلتقط طاقة الضوء.",
+                "المواد الأولية: الماء (من الجذور) وثاني أكسيد الكربون (من الهواء).",
+                "النواتج: غلوكوز للنبات وأكسجين يُطلق في الهواء.",
+                "المعادلة: ماء + ثاني أكسيد الكربون + ضوء = غلوكوز + أكسجين.",
             ],
-            'topics': ["#تداول", "#إدارة_المخاطر", "#انضباط", "#رأس_المال"],
+            'topics': ["#أحياء", "#التركيب_الضوئي", "#مراجعة", "#بكالوريا"],
         },
         'instagram': {
             'title': "كيف تبني روتينًا صباحيًا لا يتوقف",
@@ -1747,23 +1748,23 @@ SAMPLE_TEXTS = {
     },
     'en': {
         'youtube': {
-            'title': "3 Golden Rules for Forex Trading and Risk Management",
-            'description': "Practical advice on managing risk and keeping a cool head when trading.",
+            'title': "Photosynthesis Explained in 1 Minute",
+            'description': "A quick refresher to revise photosynthesis before the exam.",
             'segments': [
-                "If you really want to succeed at trading in 2026, stop chasing easy gains.",
-                "Rule one: never risk more than 1% of your capital on a single trade.",
-                "Rule two: always set your stop-loss before you even think about entering the market.",
-                "Your priority isn't to get rich in a day, it's to protect your capital so you can keep trading tomorrow.",
-                "And rule three: master your emotions. The market punishes impatience and rewards discipline.",
+                "Today we're revising photosynthesis in one minute, perfect before a test.",
+                "The plant captures sunlight thanks to chlorophyll, the green pigment in its leaves.",
+                "With that energy, it transforms water drawn up by the roots and carbon dioxide from the air.",
+                "It makes glucose, its fuel, and releases oxygen, the oxygen we breathe.",
+                "Remember the equation: water plus carbon dioxide, with light, give glucose plus oxygen.",
             ],
-            'summary': "A practical guide to trading risk: lose no more than 1% per position, always set a stop-loss, and put protecting your capital first.",
+            'summary': "A quick photosynthesis refresher: chlorophyll captures light to turn water and CO2 into glucose, releasing oxygen.",
             'key_takeaways': [
-                "Rule 1: never risk more than 1% of your capital per position.",
-                "Rule 2: set the stop-loss before entering.",
-                "Rule 3: protecting capital matters more than quick gains.",
-                "Psychological discipline is what makes the difference.",
+                "Chlorophyll captures light energy.",
+                "Raw materials: water (roots) and CO2 (air).",
+                "Products: glucose for the plant, oxygen released.",
+                "Equation: 6 CO2 + 6 H2O → C6H12O6 + 6 O2.",
             ],
-            'topics': ["#Trading", "#Forex", "#RiskManagement", "#Discipline"],
+            'topics': ["#Biology", "#Photosynthesis", "#Revision", "#Science"],
         },
         'instagram': {
             'title': "How to Build an Unstoppable Morning Routine",

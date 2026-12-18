@@ -110,6 +110,26 @@
                 : plat.includes('linux') || /linux/i.test(ua) ? 'linux' : plat.includes('win') ? 'windows' : '';
             const target = os && dl.querySelector(`.desktop-app-other a[data-os="${os}"]`);
             const btn = dl.querySelector('.desktop-app-btn');
+            if (!os && btn && /android|iphone|ipad|ipod/i.test(ua)) {
+                // Téléphone : l'application ne s'y installe pas. Bouton secondaire qui envoie le lien vers l'ordinateur
+                btn.classList.add('is-mobile');
+                btn.removeAttribute('data-os');
+                btn.href = dl.dataset.page;
+                const label = btn.querySelector('.desktop-app-btn-text');
+                label.textContent = dl.dataset.mobile;
+                btn.querySelector('[data-icon]').dataset.icon = 'external';
+                if (window.Icons && Icons.hydrate) Icons.hydrate(btn);
+                btn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const url = dl.dataset.page;
+                    try {
+                        if (navigator.share) { await navigator.share({ url }); return; }
+                        await navigator.clipboard.writeText(url);
+                        label.textContent = dl.dataset.copied;
+                    } catch (err) { /* partage annulé : rien à faire */ }
+                    if (window.track) window.track('desktop_send_link', {});
+                });
+            }
             if (target && btn) {
                 btn.href = target.href;
                 btn.dataset.os = os;

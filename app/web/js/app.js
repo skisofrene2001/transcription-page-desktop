@@ -18,7 +18,7 @@
 
     const PLATFORM_NAMES = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
     const DEMO_URLS = {
-        youtube: 'https://www.youtube.com/shorts/EonFX_demo',
+        youtube: 'https://www.youtube.com/shorts/bio_demo',
         instagram: 'https://www.instagram.com/reel/reel_mindset_2026/',
         tiktok: 'https://www.tiktok.com/@tech_futur_ai/video/7123984920182',
         facebook: 'https://www.facebook.com/reel/1029384756102938'
@@ -181,6 +181,8 @@
         if (/instagram\.com|instagr\.am/.test(u)) return 'instagram';
         if (/tiktok\.com/.test(u)) return 'tiktok';
         if (/facebook\.com|fb\.watch/.test(u)) return 'facebook';
+        // Pas une adresse (mots, phrase...) : on le dit tout de suite, sans lancer de transcription
+        if (/\s/.test(u) || !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(u)) return 'invalid';
         return 'unknown';
     }
 
@@ -271,6 +273,24 @@
         $('#detect-label').textContent = t(p === 'none' ? 'detect.none' : `detect.${p}`);
     }
 
+    // Erreur affichée sous le champ (lue par les lecteurs d'écran), au lieu d'une notification éphémère
+    function showOmniError(msg) {
+        const el = $('#omni-error');
+        el.textContent = msg;
+        el.hidden = false;
+        $('#omnibar').classList.add('has-error');
+        $('#url-input').setAttribute('aria-invalid', 'true');
+    }
+
+    function clearOmniError() {
+        const el = $('#omni-error');
+        if (el.hidden) return;
+        el.hidden = true;
+        el.textContent = '';
+        $('#omnibar').classList.remove('has-error');
+        $('#url-input').removeAttribute('aria-invalid');
+    }
+
     function setPlatform(p, { silent = false } = {}) {
         if (p === state.platform) return;
         state.platform = p;
@@ -295,6 +315,7 @@
         const clear = $('#btn-clear');
 
         input.addEventListener('input', () => {
+            clearOmniError();
             clear.hidden = !input.value;
             setPlatform(parsePlatform(input.value));
             scheduleLanguages();
@@ -304,6 +325,7 @@
         input.addEventListener('blur', () => { $('#omnibar').classList.remove('focus'); if (!state.busy) wave('setMode', 'idle'); });
 
         clear.addEventListener('click', () => {
+            clearOmniError();
             input.value = '';
             clear.hidden = true;
             setPlatform('none', { silent: true });
@@ -317,6 +339,7 @@
             try {
                 const text = (await navigator.clipboard.readText()).trim();
                 if (!text) return;
+                clearOmniError();
                 input.value = text;
                 clear.hidden = false;
                 setPlatform(parsePlatform(text));
@@ -335,6 +358,8 @@
         btnSet.addEventListener('click', () => {
             const open = !panel.classList.contains('open');
             panel.classList.toggle('open', open);
+            // Fermé : hors de la navigation au clavier et des lecteurs d'écran
+            panel.inert = !open;
             btnSet.setAttribute('aria-expanded', open);
             fx('click');
             if (hasGsap() && !reduceMotion) {
@@ -602,14 +627,16 @@
         if (state.busy) return;
         const input = $('#url-input');
         const url = input.value.trim();
-        if (!url) {
-            toast(t('toast.needUrl'), 'info');
+        const notLink = url && parsePlatform(url) === 'invalid';
+        if (!url || notLink) {
+            showOmniError(t(notLink ? 'err.not_link' : 'toast.needUrl'));
             input.focus();
             if (hasGsap() && !reduceMotion) gsap.fromTo('#omnibar', { x: -10 }, { x: 0, duration: 0.6, ease: 'elastic.out(1, 0.3)' });
             fx('error');
             return;
         }
         fx('click');
+        clearOmniError();
         setBusy(true);
         track('transcribe_start', { platform: parsePlatform(url) });
         const finish = startProgress();
@@ -637,7 +664,7 @@
             fx('error');
             const msg = errorMessage(e);
             track('transcribe_error', { platform: parsePlatform(url), reason: e.code || (e instanceof TypeError ? 'network' : 'unknown') });
-            toast(msg, 'error', 6000);
+            showOmniError(msg);
         } finally {
             setBusy(false);
         }
@@ -646,6 +673,7 @@
     async function loadSample(platform) {
         if (state.busy) return;
         fx('click');
+        clearOmniError();
         const url = DEMO_URLS[platform];
         const input = $('#url-input');
         input.value = url;
@@ -755,6 +783,10 @@
             moveTabInk();
             section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
         });
+
+        // Pas de demande de don juste après un exemple : seulement après une vraie transcription
+        const don = $('#don-banner');
+        if (don) don.hidden = isDemoUrl(url);
     }
 
     // Avis : proposé une fois après une vraie transcription (jeton signé par le serveur), pas pour l'historique
@@ -1275,6 +1307,16 @@
 
     function bindAi() {
         $$('#ai-grid .ai-card').forEach((c) => c.addEventListener('click', () => runAi(c.dataset.ai)));
+        // Quatre outils visibles, les autres derrière « Plus d'outils » (les outils suggérés ou déjà utilisés restent visibles)
+        const aiMore = $('#ai-more');
+        aiMore.addEventListener('click', () => {
+            const open = !$('#ai-grid').classList.contains('expanded');
+            $('#ai-grid').classList.toggle('expanded', open);
+            aiMore.setAttribute('aria-expanded', open);
+            aiMore.querySelector('[data-i18n]').dataset.i18n = open ? 'ai.less' : 'ai.more';
+            aiMore.querySelector('[data-i18n]').textContent = t(open ? 'ai.less' : 'ai.more');
+            fx('click');
+        });
         $('#ai-ask').addEventListener('submit', (e) => {
             e.preventDefault();
             const q = $('#ai-question').value.trim();
@@ -1867,10 +1909,19 @@
     // =====================================================================
     function bindMisc() {
         const sb = $('#btn-sound');
+        const sbAlt = $('#btn-sound-alt');
         const syncSound = () => {
             const on = window.SoundFX ? SoundFX.enabled : false;
-            sb.querySelector('.ico').innerHTML = Icons.icon(on ? 'volume' : 'mute');
-            sb.setAttribute('aria-pressed', on);
+            [sb, sbAlt].forEach((el) => {
+                if (!el) return;
+                el.querySelector('.ico').innerHTML = Icons.icon(on ? 'volume' : 'mute');
+                el.setAttribute('aria-pressed', on);
+            });
+            if (sbAlt) {
+                const txt = sbAlt.querySelector('.sound-alt-text');
+                txt.dataset.i18n = on ? 'sound.on' : 'sound.off';
+                txt.textContent = t(txt.dataset.i18n);
+            }
         };
         syncSound();
         sb.addEventListener('click', () => {
@@ -1878,6 +1929,11 @@
             const on = SoundFX.toggle();
             syncSound();
             toast(t(on ? 'toast.soundOn' : 'toast.soundOff'), 'info');
+        });
+        if (sbAlt) sbAlt.addEventListener('click', () => {
+            if (!window.SoundFX) return;
+            SoundFX.toggle();
+            syncSound();
         });
 
         document.addEventListener('keydown', (e) => {

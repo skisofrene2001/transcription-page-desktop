@@ -43,7 +43,7 @@
     <script src="/config.js"></script>
 
     <link rel="stylesheet" href="/css/animations.css?v=1ad3b30786">
-    <link rel="stylesheet" href="/css/style.css?v=59ee149d00">
+    <link rel="stylesheet" href="/css/style.css?v=f6011441a0">
 
     <script src="/js/vendor/three.min.js" defer></script>
     <script src="/js/vendor/gsap.min.js" defer></script>
@@ -101,7 +101,7 @@
                             <span class="ico" data-icon="link"></span>
                         </span>
                         <label class="sr-only" for="url-input" data-i18n="input.label">Lien de la vidéo</label>
-                        <input type="url" id="url-input" dir="ltr" autocomplete="off" spellcheck="false"
+                        <input type="url" id="url-input" dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="omni-error"
                                placeholder="https://www.youtube.com/shorts/…" data-i18n-ph="input.ph">
                         <button class="ghost-btn" id="btn-clear" hidden data-i18n-aria="input.clear" aria-label="Effacer le lien">
                             <span class="ico" data-icon="close"></span>
@@ -118,6 +118,7 @@
                             </span>
                         </button>
                     </div>
+                    <p class="omni-error" id="omni-error" role="alert" hidden></p>
                     <div class="omnibar-foot">
                         <span class="detect-label" id="detect-label" data-i18n="detect.none">YouTube, Instagram, TikTok et Facebook sont reconnus automatiquement</span>
                         <div class="foot-actions">
@@ -146,25 +147,30 @@
                         </div>
                     </div>
 
-                    <div class="settings" id="settings">
+                    <div class="settings" id="settings" inert>
                         <div class="settings-grid">
                             <label class="field">
-                                <span class="field-label" data-i18n="set.engine">Méthode</span>
+                                <span class="field-label" data-i18n="set.engine">Source du texte</span>
                                 <select id="select-engine">
-                                    <option value="auto" data-i18n="engine.auto">Automatique (sous-titres, sinon Whisper)</option>
-                                    <option value="whisper" data-i18n="engine.whisper">Whisper uniquement (plus précis)</option>
-                                    <option value="api" data-i18n="engine.api">Sous-titres natifs (plus rapide)</option>
+                                    <option value="auto" data-i18n="engine.auto">Automatique : sous-titres de la vidéo, sinon reconnaissance vocale</option>
+                                    <option value="whisper" data-i18n="engine.whisper">Reconnaissance vocale (plus précise)</option>
+                                    <option value="api" data-i18n="engine.api">Sous-titres de la vidéo (plus rapide)</option>
                                 </select>
                             </label>
                             <label class="field">
-                                <span class="field-label" data-i18n="set.model">Modèle de secours (Whisper large-v3 par défaut)</span>
+                                <span class="field-label" data-i18n="set.model">Qualité de secours (si la reconnaissance en ligne est saturée)</span>
                                 <select id="select-model">
-                                    <option value="tiny" data-i18n="model.tiny">Tiny (le plus rapide)</option>
-                                    <option value="base" selected data-i18n="model.base">Base (équilibré)</option>
-                                    <option value="small" data-i18n="model.small">Small (le plus fidèle)</option>
+                                    <option value="tiny" data-i18n="model.tiny">Rapide</option>
+                                    <option value="base" selected data-i18n="model.base">Équilibrée</option>
+                                    <option value="small" data-i18n="model.small">Précise</option>
                                 </select>
                             </label>
-                        <div class="field desktop-key" id="desktop-key"
+                            <div class="field field-sound">
+                                <span class="field-label" data-i18n="nav.soundShort">Sons</span>
+                                <button type="button" class="sound-alt" id="btn-sound-alt" aria-pressed="true" data-i18n-aria="nav.sound" aria-label="Activer ou couper les sons">
+                                    <span class="ico" data-icon="volume"></span><span class="sound-alt-text" data-i18n="sound.on">Activés</span>
+                                </button>
+                            <div class="field desktop-key" id="desktop-key"
                                  data-saved="Clé enregistrée sur cet ordinateur." data-removed="Clé supprimée." data-bad="Clé refusée par Groq.">
                                 <label class="field-label" for="groq-key">Clé Groq (gratuite, facultative)</label>
                                 <div class="desktop-key-row">
@@ -174,6 +180,7 @@
                                 <small class="desktop-key-hint">Rapide et précise, active la darija, la traduction et l’onglet IA. Sans clé : Whisper sur cet ordinateur.
                                     <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Obtenir une clé</a></small>
                             </div>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -186,7 +193,7 @@
                             <span class="plogo" data-logo="youtube"></span>
                             <span class="demo-text">
                                 <strong>YouTube</strong>
-                                <small data-i18n="demo.yt">Short sur le trading</small>
+                                <small data-i18n="demo.yt">Cours express de biologie</small>
                             </span>
                         </button>
                         <button class="demo-chip" data-sample="instagram" data-platform="instagram">
@@ -325,9 +332,9 @@
                                 <ul class="menu" id="export-menu" role="menu">
                                     <li><button role="menuitem" data-format="txt"><span class="fmt">TXT</span><span class="menu-label" data-i18n="exp.txt">Texte brut</span></button></li>
                                     <li><button role="menuitem" data-format="md"><span class="fmt">MD</span><span class="menu-label" data-i18n="exp.md">Markdown avec résumé</span></button></li>
-                                    <li><button role="menuitem" data-format="srt"><span class="fmt">SRT</span><span class="menu-label" data-i18n="exp.srt">Sous-titres SubRip</span></button></li>
-                                    <li><button role="menuitem" data-format="vtt"><span class="fmt">VTT</span><span class="menu-label" data-i18n="exp.vtt">Sous-titres WebVTT</span></button></li>
-                                    <li><button role="menuitem" data-format="json"><span class="fmt">JSON</span><span class="menu-label" data-i18n="exp.json">Données complètes</span></button></li>
+                                    <li><button role="menuitem" data-format="srt"><span class="fmt">SRT</span><span class="menu-label" data-i18n="exp.srt">Sous-titres pour CapCut, YouTube, Premiere</span></button></li>
+                                    <li><button role="menuitem" data-format="vtt"><span class="fmt">VTT</span><span class="menu-label" data-i18n="exp.vtt">Sous-titres pour un site web</span></button></li>
+                                    <li><button role="menuitem" data-format="json"><span class="fmt">JSON</span><span class="menu-label" data-i18n="exp.json">Toutes les données (développeurs)</span></button></li>
                                 </ul>
                             </div>
                         </div>
@@ -400,37 +407,40 @@
                                         <span class="ai-card-t" data-i18n="ai.explain.t">Expliquer simplement</span>
                                         <span class="ai-card-d" data-i18n="ai.explain.d">Comme à un ami qui n’a pas vu la vidéo</span>
                                     </button>
-                                    <button class="ai-card" data-ai="outline" style="--i:4">
+                                    <button class="ai-card more" data-ai="outline" style="--i:4">
                                         <span class="ai-card-ico"><span class="ico" data-icon="outline"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.outline.t">Plan détaillé</span>
                                         <span class="ai-card-d" data-i18n="ai.outline.d">La structure de la vidéo, partie par partie</span>
                                     </button>
-                                    <button class="ai-card" data-ai="chapters" style="--i:5">
+                                    <button class="ai-card more" data-ai="chapters" style="--i:5">
                                         <span class="ai-card-ico"><span class="ico" data-icon="clock"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.chapters.t">Chapitres YouTube</span>
                                         <span class="ai-card-d" data-i18n="ai.chapters.d">Prêts à coller dans la description</span>
                                     </button>
-                                    <button class="ai-card" data-ai="steps" style="--i:6">
+                                    <button class="ai-card more" data-ai="steps" style="--i:6">
                                         <span class="ai-card-ico"><span class="ico" data-icon="steps"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.steps.t">Étapes &amp; recette</span>
                                         <span class="ai-card-d" data-i18n="ai.steps.d">Ingrédients, matériel et étapes numérotées</span>
                                     </button>
-                                    <button class="ai-card" data-ai="quotes" style="--i:7">
+                                    <button class="ai-card more" data-ai="quotes" style="--i:7">
                                         <span class="ai-card-ico"><span class="ico" data-icon="quote"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.quotes.t">Citations clés</span>
                                         <span class="ai-card-d" data-i18n="ai.quotes.d">Les phrases fortes, avec leur moment exact</span>
                                     </button>
-                                    <button class="ai-card" data-ai="article" style="--i:8">
+                                    <button class="ai-card more" data-ai="article" style="--i:8">
                                         <span class="ai-card-ico"><span class="ico" data-icon="pen"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.article.t">Article de blog</span>
                                         <span class="ai-card-d" data-i18n="ai.article.d">La vidéo réécrite en article structuré</span>
                                     </button>
-                                    <button class="ai-card" data-ai="social" style="--i:9">
+                                    <button class="ai-card more" data-ai="social" style="--i:9">
                                         <span class="ai-card-ico"><span class="ico" data-icon="share"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.social.t">Posts réseaux sociaux</span>
                                         <span class="ai-card-d" data-i18n="ai.social.d">LinkedIn, X et Instagram</span>
                                     </button>
                                     </div>
+                                    <button class="ai-more" id="ai-more" type="button" aria-expanded="false" aria-controls="ai-grid">
+                                        <span data-i18n="ai.more">Plus d’outils</span><span class="ico ico-sm" data-icon="chevron"></span>
+                                    </button>
                                     <div class="ai-ext" id="ai-ext">
                                         <div class="ai-ext-text">
                                             <strong data-i18n="ai.extTitle">Continuer dans votre IA préférée</strong>
@@ -573,13 +583,13 @@
     </div>
 
     <script src="/js/icons.js?v=f535f21a16" defer></script>
-    <script src="/js/i18n-dict.js?v=04ca5fad1b" defer></script>
+    <script src="/js/i18n-dict.js?v=70cb7fb227" defer></script>
     <script src="/js/i18n.js?v=b37e87804e" defer></script>
-    <script src="/js/site.js?v=c6aa181268" defer></script>
+    <script src="/js/site.js?v=01e87e74ca" defer></script>
     
     <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
     <script src="/js/three-bg.js?v=ba913f4666" defer></script>
-    <script src="/js/app.js?v=4a5c75771e" defer></script>
+    <script src="/js/app.js?v=433b75dda7" defer></script>
     
     <script src="/desktop.js" defer></script>
 </body>

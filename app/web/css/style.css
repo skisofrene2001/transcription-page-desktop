@@ -351,8 +351,19 @@ body:has(.omnibar[data-platform="facebook"]) { --acc1: #0866FF; --acc2: #47A3FF;
     font-size: .84rem; color: var(--text-3);
 }
 .detect-label { transition: color .3s; }
+.omnibar[data-platform="invalid"] .detect-label { color: var(--text-2); }
+.omnibar.has-error::before { background: color-mix(in srgb, var(--err) 75%, transparent); }
+.omni-error {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin: 8px 14px 0; padding: 10px 12px;
+    border-radius: var(--r-s);
+    background: color-mix(in srgb, var(--err) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 35%, transparent);
+    color: #FFC2CB; font-size: .9rem; line-height: 1.45; text-align: start;
+}
+.omni-error::before { content: "!"; flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--err); color: var(--night); font-weight: 700; font-size: .75rem; }
 .omnibar:not([data-platform="none"]) .detect-label { color: var(--text); }
-.omnibar:not([data-platform="none"]):not([data-platform="unknown"]) .detect-label::before {
+.omnibar:not([data-platform="none"]):not([data-platform="unknown"]):not([data-platform="invalid"]) .detect-label::before {
     content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px; border-radius: 50%;
     background: var(--ok); box-shadow: 0 0 0 3px rgba(59,214,155,.2); vertical-align: 1px;
 }
@@ -811,6 +822,17 @@ a.stamp:hover { background: var(--ink); color: var(--paper); }
 
 /* Cartes */
 .ai-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.ai-grid:not(.expanded) .ai-card.more:not(.suggested):not(.done) { display: none; }
+.ai-more {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 10px; min-height: 44px; padding: 0 14px; border-radius: 12px;
+    color: var(--ink-2); font-size: .9rem; font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--paper-2);
+    transition: background .2s, color .2s;
+}
+.ai-more:hover { background: var(--paper-2); color: var(--ink); }
+.ai-more:focus-visible { outline: 2px solid var(--acc2); outline-offset: 2px; }
+.ai-more[aria-expanded="true"] .ico { transform: rotate(180deg); }
 .ai-card {
     position: relative; display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 2px; align-items: center;
     padding: 14px 16px; border-radius: 16px; text-align: start;
@@ -1094,7 +1116,8 @@ a.ts:hover { background: var(--ink); color: var(--paper); }
     #btn-history { width: 40px; padding: 0; justify-content: center; }
     #btn-history .count-dot { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; font-size: .66rem; }
     .lang-btn { padding: 0 10px; }
-    .brand, .topbar-actions { min-width: 0; }
+    .brand { flex-shrink: 0; }
+    .topbar-actions { min-width: 0; }
 
     .hero { align-items: flex-start; padding-top: 36px; }
     .hero-sub { margin-bottom: 28px; }
@@ -1130,8 +1153,16 @@ a.ts:hover { background: var(--ink); color: var(--paper); }
     .media { grid-template-columns: 110px 1fr; column-gap: 14px; }
     .media-thumb { grid-row: span 3; aspect-ratio: 1; }
     .media-title { font-size: 1rem; }
-    .stats { grid-template-columns: 1fr 1fr; }
+    /* Téléphone : le texte doit arriver vite à l'écran. Deux chiffres utiles sur une ligne, le reste masqué */
+    .stats { grid-template-columns: 1fr 1fr; margin: 14px 0 12px; }
+    .stat:nth-child(n+3) { display: none; }
+    .stat { padding: 9px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .stat dt { margin: 0; }
+    .stat dd { font-size: 1.05rem; }
+    .outline-btn { height: 44px; }
     .toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar-actions { gap: 6px; min-width: 0; }
+    .toolbar-actions .tool-btn { padding: 0 12px; min-width: 0; }
     .tabs { width: 100%; }
     .tab { flex: 1; padding: 0 10px; font-size: .85rem; }
     .toolbar-actions { justify-content: stretch; }
@@ -1169,8 +1200,9 @@ a.ts:hover { background: var(--ink); color: var(--paper); }
 }
 .seo-inner { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(56px, 8vw, 96px); }
 .seo h2 {
-    margin: 0 0 22px; font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.15;
-    font-weight: 500; letter-spacing: -.02em; text-wrap: balance;
+    /* Même voix que les autres titres de section (Fraunces, cf. DESIGN.md) */
+    margin: 0 0 22px; font-family: var(--f-read); font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.15;
+    font-weight: 500; letter-spacing: -.01em; text-wrap: balance;
 }
 [dir="rtl"] .seo h2 { letter-spacing: 0; line-height: 1.4; }
 .seo h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 500; color: var(--text); }
@@ -1722,4 +1754,47 @@ body.page-static { background: radial-gradient(1000px 600px at 50% -10%, #1A2263
    et sans ce bouton la barre du haut tient dans 360-390px sans débordement horizontal. */
 @media (max-width: 480px) {
     #btn-app { display: none; }
+}
+
+/* Réglage « Sons » : seulement sur téléphone, où le bouton son quitte la barre du haut */
+.field-sound { display: none; }
+.sound-alt {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    min-height: 44px; padding: 0 14px; border-radius: 11px;
+    background: rgba(255,255,255,.05); color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.sound-alt:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.sound-alt[aria-pressed="false"] { color: var(--text-3); }
+
+@media (max-width: 480px) {
+    /* Barre du haut : « Historique » écrit en toutes lettres, le son passe dans les réglages */
+    #btn-sound { display: none; }
+    .field-sound { display: flex; }
+    #btn-history { width: auto; padding: 0 12px; }
+    #btn-history .btn-text { display: inline; }
+    .lang-btn { padding: 0 8px; }
+    .lang-btn .ico { display: none; }
+    .brand { gap: 7px; }
+    .brand-name { font-size: .92rem; }
+}
+@media (max-width: 389px) {
+    #btn-history { width: 40px; padding: 0; }
+    #btn-history .btn-text { display: none; }
+}
+
+/* Application de bureau sur téléphone : bouton secondaire qui envoie le lien */
+.desktop-app-btn.is-mobile {
+    background: rgba(255,255,255,.05); color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.desktop-app-btn.is-mobile .primary-btn-label { text-shadow: none; }
+
+/* Écrans tactiles : cibles d'au moins 44px de haut */
+@media (pointer: coarse) {
+    .lang-pick select { height: 44px; }
+    .text-btn { min-height: 44px; }
+    .site-footer ul { gap: 4px; }
+    .site-footer nav a { min-height: 40px; }
+    .desktop-app-other a { display: inline-flex; align-items: center; min-height: 44px; }
 }
