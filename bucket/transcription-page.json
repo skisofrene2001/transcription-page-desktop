@@ -1,0 +1,29 @@
+{
+    "version": "1.0.5",
+    "description": "Turn YouTube, Instagram, TikTok and Facebook videos into text",
+    "homepage": "https://transcription.page/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v1.0.5/transcription-page-1.0.5-windows-x64-portable.zip",
+            "hash": "45efd07644d204bdb68ad2cca66caae4f23ce239f8bda85c6d5bbd03ffc8e306"
+        }
+    },
+    "bin": "transcription-page.exe",
+    "shortcuts": [
+        [
+            "transcription-page.exe",
+            "transcription.page"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/skisofrene2001/transcription-page-desktop"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v$version/transcription-page-$version-windows-x64-portable.zip"
+            }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+name: Tester l'installation Homebrew et Scoop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["Casks/**", "bucket/**", ".github/workflows/paquets.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    runs-on: macos-latest
+    steps:
+      - name: Installer avec Homebrew
+        run: |
+          brew tap skisofrene2001/transcription-page https://github.com/skisofrene2001/transcription-page-desktop
+          brew install --cask skisofrene2001/transcription-page/transcription-page
+      - name: Démarrer
+        run: |
+          "/Applications/transcription.page.app/Contents/MacOS/transcription-page" --browser &
+          curl -sf --retry 60 --retry-delay 2 --retry-all-errors http://127.0.0.1:47821/api/health
+
+  scoop:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Installer avec Scoop
+        run: |
+          irm get.scoop.sh -OutFile install.ps1
+          ./install.ps1 -RunAsAdmin
+          $env:Path = "$HOME\scoop\shims;$env:Path"
+          scoop bucket add transcription-page https://github.com/skisofrene2001/transcription-page-desktop
+          scoop install transcription-page/transcription-page
+          if (-not (Test-Path "$HOME\scoop\apps\transcription-page\current\transcription-page.exe")) { exit 1 }
+      - name: Démarrer
+        shell: bash
+        run: |
+          "$HOME/scoop/apps/transcription-page/current/transcription-page.exe" --browser &
+          curl -sf --retry 60 --retry-delay 2 --retry-all-errors http://127.0.0.1:47821/api/health
