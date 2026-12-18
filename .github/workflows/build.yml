@@ -125,7 +125,7 @@ jobs:
           path: release/*
 
   publish:
-    # Une seule publication, avec les notes de packaging/release-notes.md, une fois les 3 systemes construits
+    # Une seule publication, avec les notes de packaging/release-notes.md, une fois tous les systemes construits
     needs: [build, interface]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest

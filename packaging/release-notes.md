@@ -11,10 +11,17 @@
 | | Système · System | Fichier · File |
 |:-:|---|---|
 | 🪟 | **Windows 10 / 11** (64 bits) | **[Installateur · Installer (.exe)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-windows-x64-setup.exe)** · [Portable (.zip)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-windows-x64-portable.zip) |
-| 🍎 | **macOS 11+** (Apple Silicon M1–M4) | **[Image disque · Disk image (.dmg)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-macos-arm64.dmg)** |
-| 🐧 | **Linux** (64 bits) | **[Archive (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-x64.tar.gz)** |
+| 🍎 | **macOS 11+** | **[Puce Apple · Apple Silicon (.dmg)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-macos-arm64.dmg)** · [Intel (.dmg)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-macos-x64.dmg) |
+| 🐧 | **Linux** (64 bits) | **[x64 (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-x64.tar.gz)** · [ARM64 (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-arm64.tar.gz) |
 
 Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everything included: nothing else to install.
+
+## 🆕 Nouveautés · What's new
+
+- **Vos propres fichiers** : déposez un fichier audio ou vidéo dans la fenêtre, ou cliquez sur *Ouvrir un fichier*.
+  *Your own files: drop an audio or video file on the window, or click “Open a file”.*
+- **Mac Intel et Linux ARM** · *Intel Macs and Linux ARM*
+- **Avis de nouvelle version** en bas de page · *A note in the footer when a new version is out*
 
 ## ✨ Ce que fait l'application · What it does
 

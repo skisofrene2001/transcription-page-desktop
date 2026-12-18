@@ -1,6 +1,6 @@
 # transcription.page — application de bureau
 
-Transformez une vidéo **YouTube, Instagram, TikTok ou Facebook** en texte, sur votre ordinateur.
+Transformez une vidéo **YouTube, Instagram, TikTok ou Facebook**, ou **un fichier audio ou vidéo de votre ordinateur**, en texte.
 Même outil que [transcription.page](https://transcription.page), en application **Windows, macOS et Linux** :
 transcription, traduction, résumé, quiz, exports `.txt` `.md` `.srt` `.vtt` `.json`, historique local.
 
@@ -21,8 +21,10 @@ Page **[Releases](../../releases/latest)** :
 | Système | Fichier |
 |---|---|
 | Windows 10/11 (64 bits) | `…-windows-x64-setup.exe` (installateur) ou `…-portable.zip` |
-| macOS 11+ (Apple Silicon M1/M2/M3/M4) | `…-macos-arm64.dmg` |
+| macOS 11+, puce Apple (M1 et suivantes) | `…-macos-arm64.dmg` |
+| macOS, processeur Intel | `…-macos-x64.dmg` |
 | Linux 64 bits | `…-linux-x64.tar.gz` |
+| Linux ARM 64 bits | `…-linux-arm64.tar.gz` |
 
 Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer.
 

@@ -59,6 +59,7 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
     # Exemple : le texte et les exports s'affichent
     pg.locator('[data-sample="youtube"]').click()
     pg.wait_for_selector("#sheet .reading .line", timeout=15000)
+    assert pg.locator(".oss-line a").is_visible(), "lien vers le code source invisible"
     pg.locator("#btn-export").click()
     pg.locator('#export-menu [role="menuitem"]').first.wait_for(state="visible", timeout=5000)
     debord = pg.evaluate("document.documentElement.scrollWidth - innerWidth")

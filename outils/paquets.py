@@ -35,16 +35,19 @@ def main() -> None:
         raise SystemExit("Version attendue : X.Y.Z")
     sha = empreintes(version)
     base = f"https://github.com/{REPO}/releases/download/v"
-    dmg, portable = (sha.get(f"transcription-page-{version}-{s}", "")
-                     for s in ("macos-arm64.dmg", "windows-x64-portable.zip"))
-    if not all(re.fullmatch(r"[0-9a-f]{64}", s) for s in (dmg, portable)):
+    dmg, dmg_intel, portable = (sha.get(f"transcription-page-{version}-{s}", "")
+                                for s in ("macos-arm64.dmg", "macos-x64.dmg", "windows-x64-portable.zip"))
+    if not all(re.fullmatch(r"[0-9a-f]{64}", s) for s in (dmg, dmg_intel, portable)):
         raise SystemExit("Empreinte absente de la release")
 
     ecrire("Casks/transcription-page.rb", f'''cask "transcription-page" do
-  version "{version}"
-  sha256 "{dmg}"
+  arch arm: "arm64", intel: "x64"
 
-  url "https://github.com/{REPO}/releases/download/v#{{version}}/transcription-page-#{{version}}-macos-arm64.dmg"
+  version "{version}"
+  sha256 arm:   "{dmg}",
+         intel: "{dmg_intel}"
+
+  url "https://github.com/{REPO}/releases/download/v#{{version}}/transcription-page-#{{version}}-macos-#{{arch}}.dmg"
   name "transcription.page"
   desc "{DESC}"
   homepage "https://transcription.page/"
@@ -53,8 +56,6 @@ def main() -> None:
     url :url
     strategy :github_latest
   end
-
-  depends_on arch: :arm64
 
   app "transcription.page.app"
 

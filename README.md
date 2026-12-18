@@ -1,6 +1,6 @@
 # transcription.page for desktop
 
-**Turn YouTube, Instagram, TikTok and Facebook videos into text.** Free, open source, no account.
+**Turn YouTube, Instagram, TikTok and Facebook videos, or your own files, into text.** Free, open source, no account.
 
 [![Latest release](https://img.shields.io/github/v/release/skisofrene2001/transcription-page-desktop)](../../releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/skisofrene2001/transcription-page-desktop/build.yml)](../../actions)
@@ -17,6 +17,7 @@
 ## What it does
 
 - **Paste a link, get the text.** It uses the video's captions when they exist, and speech recognition when they don't.
+- **Open a file from your computer**, audio or video. Drop it on the window or use *Open a file*.
 - **Read it your way**: paragraphs, one sentence per line, or with timestamps. Search inside the text.
 - **Export** to `.txt`, `.md`, `.srt`, `.vtt` or `.json`.
 - **Runs without an API key.** Whisper transcribes on your computer.
@@ -32,8 +33,10 @@
 | System | File |
 |---|---|
 | Windows 10/11 (64-bit) | `…-windows-x64-setup.exe`, or `…-portable.zip` to run without installing |
-| macOS 11+ (Apple Silicon) | `…-macos-arm64.dmg` |
+| macOS 11+, Apple Silicon (M1 and later) | `…-macos-arm64.dmg` |
+| macOS, Intel | `…-macos-x64.dmg` |
 | Linux (64-bit) | `…-linux-x64.tar.gz` |
+| Linux (ARM 64-bit) | `…-linux-arm64.tar.gz` |
 
 Or install it from a terminal:
 
@@ -90,7 +93,7 @@ python -m venv .venv
 .venv/bin/python app/main.py                      # add --browser to use your browser
 ```
 
-Package it with `pyinstaller packaging/transcription-page.spec`. Pushing a `vX.Y.Z` tag makes GitHub Actions build all three systems and publish the release.
+Package it with `pyinstaller packaging/transcription-page.spec`. Pushing a `vX.Y.Z` tag makes GitHub Actions build every system and publish the release.
 
 `app/web/` and `app/transcription_engine.py` are generated from the website's code, so changes made there are overwritten. Describe those in an issue instead of a pull request.
 
