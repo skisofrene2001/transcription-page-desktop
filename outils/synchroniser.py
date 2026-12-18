@@ -149,7 +149,7 @@ def main():
         shutil.copytree(os.path.join(out, folder), os.path.join(WEB, folder))
     # Images : sans les visuels des cas d'usage ni les images de partage
     shutil.copytree(os.path.join(out, "img"), os.path.join(WEB, "img"),
-                    ignore=shutil.ignore_patterns("usecases", "og-*.png"))
+                    ignore=shutil.ignore_patterns("usecases", "app", "og-*.png"))
     os.remove(os.path.join(WEB, "js", "analytics.js"))
     for f, data in saved.items():
         with open(os.path.join(WEB, f), "wb") as fh:

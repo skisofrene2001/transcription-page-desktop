@@ -101,6 +101,27 @@
             });
         }
 
+        // ---- Application de bureau : le bouton principal vise le systeme du visiteur
+        const dl = document.querySelector('[data-desktop-download]');
+        if (dl) {
+            const ua = navigator.userAgent || '';
+            const plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
+            const os = /android|iphone|ipad|ipod/i.test(ua) ? '' : plat.includes('mac') ? 'mac'
+                : plat.includes('linux') || /linux/i.test(ua) ? 'linux' : plat.includes('win') ? 'windows' : '';
+            const target = os && dl.querySelector(`.desktop-app-other a[data-os="${os}"]`);
+            const btn = dl.querySelector('.desktop-app-btn');
+            if (target && btn) {
+                btn.href = target.href;
+                btn.dataset.os = os;
+                btn.querySelector('.desktop-app-btn-text').textContent = `${dl.dataset.label} ${dl.dataset.for} ${target.textContent}`;
+                target.setAttribute('aria-current', 'true');
+            }
+            dl.addEventListener('click', (e) => {
+                const a = e.target.closest('a[data-os]');
+                if (a && window.track) window.track('desktop_download', { os: a.dataset.os });
+            });
+        }
+
         // ---- Bandeau cookies (seulement si Google Analytics est configuré)
         const banner = $('#consent');
         const A = window.TPAnalytics;

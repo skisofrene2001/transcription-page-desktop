@@ -1669,3 +1669,49 @@ body.page-static { background: radial-gradient(1000px 600px at 50% -10%, #1A2263
 .fb.sent .fb-rate, .fb.sent .fb-more { display: none; }
 .fb.sent .fb-status { margin: 0; text-align: center; font-size: 1.1rem; font-weight: 600; color: var(--ok); }
 @media (max-width: 560px) { .fb { padding: 20px 16px; } .fb-rate { justify-content: center; text-align: center; } .fb-send { width: 100%; } }
+
+/* =====================================================================
+   Application de bureau (accueil)
+   ===================================================================== */
+.desktop-app { position: relative; z-index: 2; padding: clamp(56px, 8vw, 104px) clamp(16px, 4vw, 40px) 0; }
+.desktop-app-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 64px); align-items: center;
+}
+.desktop-app-copy h2 {
+    margin: 0 0 14px; font-family: var(--f-read); font-weight: 500;
+    font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.15; letter-spacing: -.01em; color: var(--text); text-wrap: balance;
+}
+.desktop-app-copy > p { margin: 0 0 20px; max-width: 46ch; color: var(--text-2); font-size: 1.04rem; line-height: 1.6; }
+.desktop-app-points { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; }
+.desktop-app-points li { display: flex; align-items: flex-start; gap: 10px; color: var(--text-2); font-size: .95rem; line-height: 1.45; }
+.desktop-app-points .ico { flex: none; margin-top: 2px; color: var(--ok); }
+.desktop-app-btn { display: inline-flex; align-items: center; text-decoration: none; height: 54px; }
+.desktop-app-btn:focus-visible { outline: 2px solid var(--acc2); outline-offset: 3px; }
+.desktop-app-other { margin: 14px 0 0; color: var(--text-3); font-size: .86rem; line-height: 1.7; }
+.desktop-app-other a { color: var(--text-2); text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+.desktop-app-other a:hover { color: var(--text); text-decoration-color: currentColor; }
+.desktop-app-other a[aria-current] { display: none; }
+.desktop-app-os { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
+.desktop-app-ver { font-variant-numeric: tabular-nums; }
+.desktop-app-shot { margin: 0; }
+.desktop-app-window {
+    position: relative; border-radius: 14px; overflow: hidden;
+    background: var(--night-2);
+    box-shadow: inset 0 0 0 1px var(--line-strong), 0 40px 80px -40px rgba(0, 0, 0, .85), 0 18px 36px -24px rgba(0, 0, 0, .6);
+    padding-top: 28px;
+    transform: perspective(1600px) rotateY(-6deg) rotateX(2deg);
+    transition: transform .9s var(--ease);
+}
+[dir="rtl"] .desktop-app-window { transform: perspective(1600px) rotateY(6deg) rotateX(2deg); }
+.desktop-app-shot:hover .desktop-app-window { transform: none; }
+.desktop-app-dots { position: absolute; top: 10px; inset-inline-start: 12px; display: flex; gap: 6px; }
+.desktop-app-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+.desktop-app-window img { display: block; width: 100%; height: auto; }
+@media (max-width: 900px) {
+    .desktop-app-inner { grid-template-columns: 1fr; }
+    .desktop-app-window, [dir="rtl"] .desktop-app-window { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .desktop-app-window, [dir="rtl"] .desktop-app-window { transform: none; transition: none; }
+}

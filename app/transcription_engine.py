@@ -93,13 +93,13 @@ GROQ_CHUNK_MAX_S = 60               # au-dela, Whisper oublie l'amorce darija
 GROQ_DARIJA_PROMPT = 'شوف معايا خويا، راني نحكيلك بالدارجة كيفاش نخدمو بلا ما نترجمو.'
 # Amorce en arabe litteraire (ponctuation, orthographe soignee) pour les videos en fusha
 GROQ_MSA_PROMPT = 'مرحبًا بكم، سنتحدث اليوم عن هذا الموضوع بالتفصيل.'
-# Varietes d'arabe : 'darija' (maghrebin), 'msa' (litteraire), 'other' (autre dialecte)
+# Varietes d'arabe : 'darija' (algerien), 'msa' (litteraire), 'other' (autre dialecte)
 ARABIC_PROMPTS = {'darija': GROQ_DARIJA_PROMPT, 'msa': GROQ_MSA_PROMPT, 'other': None}
 
 
 def classify_arabic(text: str) -> Optional[str]:
     """
-    Variete d'arabe d'un extrait transcrit : 'darija' (algerien, marocain, tunisien, libyen),
+    Variete d'arabe d'un extrait transcrit : 'darija' (algerien et dialectes voisins),
     'msa' (arabe litteraire : actualites, cours, Coran, discours) ou 'other' (egyptien, levantin,
     golfe...). None si le classement est impossible.
     """
@@ -111,11 +111,11 @@ def classify_arabic(text: str) -> Optional[str]:
     system = (
         "You identify the variety of Arabic in a speech transcript excerpt. Answer with JSON only: "
         '{"variety": "darija" | "msa" | "other"}. '
-        "darija = Maghrebi Arabic (Algerian, Moroccan, Tunisian, Libyan), often mixed with French words; "
+        "darija = Algerian Arabic and closely related North African dialects, often mixed with French words; "
         "markers: راني، واش، كيفاش، بزاف، نتا، ديال، هادي، خويا، دابا، برك، شحال، علاش، مزال، ياسر، "
         "مانيش، ماكانش، كاين، نتاع، درك، بلاصة، صح، يزي، باه، غادي، بصح، توا، برشا، فلوس. "
         "Song lyrics or noisy speech recognition can contain meaningless syllables: ignore them and judge "
-        "the meaningful words; Maghrebi markers or French loanwords written in Arabic letters mean darija. "
+        "the meaningful words; Darija markers or French loanwords written in Arabic letters mean darija. "
         "msa = Modern Standard Arabic / fusha (news, lectures, sermons, Quran recitation, formal speech). "
         "other = any other dialect (Egyptian, Levantine, Gulf, Iraqi, Sudanese...). "
         "Judge by vocabulary and grammar; if the speaker clearly uses dialect words, it is not msa."
@@ -1105,7 +1105,7 @@ def _translate_lines(lines: List[str], target: str, key: str, cooldown: Dict[str
         "The lines are consecutive fragments of the same video transcript: use the surrounding lines for "
         "context, but translate only what each line says: never move words from one line to another. "
         "Same number of lines, same order. "
-        "The source can be any language, including Arabic dialects (Algerian, Moroccan, Tunisian Darija) "
+        "The source can be any language, including Arabic dialects (such as Algerian Darija) "
         "mixed with French or English: translate the meaning naturally, not word by word. "
         "Keep names, brands and numbers. A line already in the target language is copied as is. "
         'No notes, no explanations. Reply with JSON only: {"t": ["...", "..."]}'
