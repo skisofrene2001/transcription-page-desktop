@@ -114,6 +114,7 @@ def transform(html: str, lang: str) -> str:
     # Pages SEO et cas d'usage : absents de l'application
     html = cut(html, '<section class="usecases" id="usages">', "</section>")
     html = cut(html, '<section class="seo" id="guide">', "</section>")
+    html = cut(html, '<section class="desktop-app" id="application"', "</section>")
     html = cut(html, '<footer class="site-footer">', "</footer>", footer(lang))
     # Liens vers le site (don) : ouverts dans le navigateur
     t = TXT[lang]
