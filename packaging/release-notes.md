@@ -23,6 +23,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 - **YouTube** : un refus passager est réessayé tout seul · *a temporary refusal is retried automatically*
 - **Clé Groq** : quand le quota du jour est épuisé, un second modèle gratuit prend la suite avant Whisper local ; l'arabe littéraire consomme beaucoup moins d'appels.
   *Groq key: when the daily quota runs out, a second free model takes over before local Whisper; Standard Arabic uses far fewer calls.*
+- **Téléchargements plus légers** : près de moitié moins sur Mac, environ 20 % de moins sous Linux. Des composants jamais utilisés ont été retirés.
+  *Smaller downloads: almost half the size on Mac, about 20% smaller on Linux. Components the app never used are gone.*
 - **Historique** : deux fichiers de même nom mais de format différent sont gardés tous les deux · *History: two files with the same name but different formats are both kept*
 
 ## ✨ Ce que fait l'application · What it does
