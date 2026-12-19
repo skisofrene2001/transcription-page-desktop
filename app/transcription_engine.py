@@ -62,6 +62,10 @@ def get_whisper_model(model_name: str = 'base'):
 # groq-key.txt a la racine du projet. Sans cle, ou en cas d'erreur / quota epuise : Whisper local.
 GROQ_API = 'https://api.groq.com/openai/v1/audio/'
 GROQ_MODEL = 'whisper-large-v3'
+# Quota journalier du plan gratuit compte par modele (100 requetes chacun, releve le 2026-12-19) : large-v3
+# epuise, le turbo prend la suite, bien avant le Whisper local. Il ne sait pas traduire.
+GROQ_BACKUP = 'whisper-large-v3-turbo'
+_groq_paused: Dict[str, float] = {}  # modele -> heure de retour annoncee par Groq
 GROQ_MAX_BYTES = 24 * 1024 * 1024   # limite du plan gratuit : 25 Mo par fichier
 GROQ_WORKERS = 4                    # morceaux d'arabe envoyes en meme temps
 GROQ_RPM = 20                       # limite du plan gratuit : 20 requetes Whisper par minute (tout le serveur)
@@ -224,31 +228,42 @@ def transcribe_with_groq(audio, temp_dir: str, language: Optional[str], translat
         _opus(samples, path)
         with calls_lock:
             detected['calls'] += 1
-        data = {'model': GROQ_MODEL, 'response_format': 'verbose_json', 'temperature': '0'}
+        data = {'response_format': 'verbose_json', 'temperature': '0'}
         if lang and not translate:
             data['language'] = lang
         if prompt and not translate:
             data['prompt'] = prompt
-        for attempt in range(6):
-            _groq_slot()
-            with open(path, 'rb') as f:
-                r = requests.post(GROQ_API + ('translations' if translate else 'transcriptions'),
-                                  headers={'Authorization': f'Bearer {key}'},
-                                  files={'file': ('audio.ogg', f, 'audio/ogg')}, data=data, timeout=300)
-            if r.status_code == 429 and attempt < 5:
+        models = [GROQ_MODEL] if translate else [GROQ_MODEL, GROQ_BACKUP]
+        error = 'Groq : quota epuise'
+        for model in models:
+            if _groq_paused.get(model, 0) > time.time():
+                continue
+            for attempt in range(6):
+                _groq_slot()
+                with open(path, 'rb') as f:
+                    r = requests.post(GROQ_API + ('translations' if translate else 'transcriptions'),
+                                      headers={'Authorization': f'Bearer {key}'},
+                                      files={'file': ('audio.ogg', f, 'audio/ogg')}, data={**data, 'model': model},
+                                      timeout=300)
+                if r.status_code != 429:
+                    break
                 # Limite du plan gratuit (20 requetes/min) : on attend le delai indique
                 try:
                     wait = float(r.headers.get('retry-after') or 5)
                 except ValueError:
                     wait = 5
-                if wait > 60:    # quota horaire/journalier epuise : repli sur Whisper local
+                if wait > 60:    # quota horaire/journalier epuise : modele suivant, puis Whisper local
+                    _groq_paused[model] = time.time() + wait
                     break
-                time.sleep(wait + 0.5)
-                continue
-            break
-        if r.status_code != 200:
-            raise RuntimeError(f"Groq HTTP {r.status_code} : {r.text[:200]}")
-        return r.json()
+                if attempt < 5:
+                    time.sleep(wait + 0.5)
+            if r.status_code == 200:
+                detected['model'] = model
+                return r.json()
+            error = f"Groq HTTP {r.status_code} : {r.text[:200]}"
+            if r.status_code != 429:
+                break
+        raise RuntimeError(error)
 
     def segments_of(result: dict, offset: float) -> List[Dict[str, Any]]:
         out = []
@@ -945,7 +960,7 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
             try:
                 raw_segments = transcribe_with_groq(audio_array, temp_dir, whisper_lang, translate, key, report,
                                                     heard, variety)
-                model_name = 'groq-' + GROQ_MODEL
+                model_name = 'groq-' + heard.get('model', GROQ_MODEL)
             except Exception as exc:
                 print(f"[groq] echec, repli sur Whisper local : {exc}", file=sys.stderr, flush=True)
         if raw_segments is None:

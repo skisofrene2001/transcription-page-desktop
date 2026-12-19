@@ -27,6 +27,7 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: python outils/preparer_binaires.py   # ffmpeg : fichiers de l'ordinateur
       - run: python tests/silence.py
+      - run: python tests/groq.py
       - run: python tests/interface.py
 
   build:
