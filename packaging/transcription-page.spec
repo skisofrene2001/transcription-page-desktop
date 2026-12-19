@@ -19,6 +19,7 @@ for pkg in ("yt_dlp", "yt_dlp_ejs", "faster_whisper", "ctranslate2", "youtube_tr
     datas += d
     binaries += b
     hiddenimports += h
+datas = [d for d in datas if "youtube_transcript_api" + os.sep + "test" not in d[0]]
 
 a = Analysis(
     [os.path.join(APP, "main.py")],
@@ -26,7 +27,9 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "matplotlib", "IPython", "pytest", "torch"],
+    runtime_hooks=[os.path.join(ROOT, "packaging", "sans_pyav.py")],
+    # av, onnxruntime (filtre VAD) et PIL : demandés par des dépendances, jamais utilisés par l'application
+    excludes=["tkinter", "matplotlib", "IPython", "pytest", "torch", "av", "onnxruntime", "PIL"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
