@@ -37,8 +37,9 @@ def pcm(ff, fichier, *options):
 
 
 def ecart(a, b):
-    """Écart relatif entre deux sons (0 = identiques)."""
-    if isinstance(a, str) or isinstance(b, str) or not len(a) or abs(len(a) - len(b)) > 160:
+    """Écart relatif entre deux sons (0 = identiques). La fin peut différer d'un bloc AAC (1024 échantillons à 44,1 kHz,
+    soit 23 ms) : ffmpeg 8 garde le remplissage final que d'autres versions coupent. Tout le reste est comparé."""
+    if isinstance(a, str) or isinstance(b, str) or not len(a) or abs(len(a) - len(b)) > 372:
         return None
     n = min(len(a), len(b))
     return float(np.sqrt(((a[:n] - b[:n]) ** 2).mean()) / (np.sqrt((b[:n] ** 2).mean()) + 1e-9))

@@ -33,7 +33,7 @@ jobs:
       - name: Construction
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
-            MSYSTEM=UCRT64 CHERE_INVOKING=1 /c/msys64/usr/bin/bash -lc "bash packaging/ffmpeg.sh ffmpeg-travail"
+            MSYSTEM=UCRT64 /c/msys64/usr/bin/bash -lc "cd '$PWD' && bash packaging/ffmpeg.sh ffmpeg-travail"
           else bash packaging/ffmpeg.sh ffmpeg-travail; fi
       - name: Comparaison avec le ffmpeg complet
         run: |
