@@ -20,6 +20,9 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 - **Plusieurs fichiers à la suite** : déposez-les ensemble ou sélectionnez-les avec *Ouvrir des fichiers*. Un fichier illisible n'arrête pas les autres, et tout est rangé dans l'historique.
   *Several files in a row: drop them together or select them with “Open files”. An unreadable file doesn't stop the others, and everything goes to the history.*
+- **YouTube** : un refus passager est réessayé tout seul · *a temporary refusal is retried automatically*
+- **Clé Groq** : quand le quota du jour est épuisé, un second modèle gratuit prend la suite avant Whisper local ; l'arabe littéraire consomme beaucoup moins d'appels.
+  *Groq key: when the daily quota runs out, a second free model takes over before local Whisper; Standard Arabic uses far fewer calls.*
 - **Historique** : deux fichiers de même nom mais de format différent sont gardés tous les deux · *History: two files with the same name but different formats are both kept*
 
 ## ✨ Ce que fait l'application · What it does

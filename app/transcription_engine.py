@@ -879,6 +879,24 @@ def sans_silence_final(audio, rate: int = 16000, seuil: float = 0.002, mini: flo
     return audio[:0]
 
 
+def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, essais: int = 4) -> None:
+    """Telecharge le son. YouTube refuse parfois le fichier (403) puis l'accepte aussitot : mesure du 2026-12-19,
+    3 videos sur 9 refusees au premier essai, toutes passees en 3 essais au plus. Les autres erreurs ne sont pas reessayees.
+    signe : appele avant chaque nouvel essai (peut lever une exception pour annuler)."""
+    for essai in range(1, essais + 1):
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([url])
+            return
+        except yt_dlp.utils.DownloadError as exc:
+            if essai == essais or 'HTTP Error 403' not in str(exc):
+                raise
+        time.sleep(1.5 * essai)
+        signe()
+        for f in os.listdir(dossier):            # reste d'un essai interrompu
+            os.remove(os.path.join(dossier, f))
+
+
 def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'base',
                            translate: bool = False, on_progress=None,
                            duration: float = 0, info: Optional[dict] = None,
@@ -918,8 +936,7 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
         # TikTok : fichier introuvable), ni le telechargement du seul debut (ffmpeg, 4 fois plus lent)
         # ne font gagner du temps. Telechargement classique.
         if not local_file:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([url])
+            _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
 
         downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)
