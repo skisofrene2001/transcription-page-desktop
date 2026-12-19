@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/skisofrene2001/transcription-page-desktop/main/docs/transcript.jpg" alt="transcription.page desktop" width="820">
+  <img src="https://raw.githubusercontent.com/skisofrene2001/transcription-page-desktop/main/docs/card-transcript-fr.jpg" alt="transcription.page desktop" width="820">
 </p>
 
 <h3 align="center">Vidéo en texte, sur votre ordinateur · Video to text, on your computer</h3>
