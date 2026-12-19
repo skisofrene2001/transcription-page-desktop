@@ -95,6 +95,7 @@ AUDIO_FORMAT = 'ba/b'
 # (ex. "شوف معايا" -> "انظروا إلينا") et deforme les mots francais/anglais melanges.
 GROQ_CHUNK_S = 30                   # duree des morceaux envoyes pour l'arabe
 GROQ_CHUNK_MAX_S = 60               # au-dela, Whisper oublie l'amorce darija
+GROQ_LONG_CHUNK_S = 600             # arabe litteraire et autres dialectes
 GROQ_DARIJA_PROMPT = 'شوف معايا خويا، راني نحكيلك بالدارجة كيفاش نخدمو بلا ما نترجمو.'
 # Amorce en arabe litteraire (ponctuation, orthographe soignee) pour les videos en fusha
 GROQ_MSA_PROMPT = 'مرحبًا بكم، سنتحدث اليوم عن هذا الموضوع بالتفصيل.'
@@ -317,6 +318,11 @@ def transcribe_with_groq(audio, temp_dir: str, language: Optional[str], translat
             variety = classify_arabic(sample) or 'darija'
             if variety != 'darija':
                 results = {}          # on refait ces morceaux avec la bonne amorce
+        if variety != 'darija':
+            # Seule la darija a besoin de morceaux courts (amorce oubliee apres une minute). Ailleurs, des
+            # morceaux de 10 min : 30 min de video = 3 appels au lieu de 30, sur 100 par jour.
+            cuts = _split_on_silences(audio, GROQ_LONG_CHUNK_S)
+            n = len(cuts) - 1
         detected['variety'] = variety
         prompt = ARABIC_PROMPTS[variety]
         futures = {pool.submit(part, i, prompt): i for i in range(n) if i not in results}

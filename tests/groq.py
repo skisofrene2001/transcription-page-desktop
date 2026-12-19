@@ -60,4 +60,18 @@ e._groq_paused[e.GROQ_MODEL] = time.time() - 1                             # dé
 assert essai() == e.GROQ_MODEL
 epuises[e.GROQ_MODEL] = (401, {})
 assert essai() is None and appels == [e.GROQ_MODEL], "une clé refusée ne doit pas être réessayée"
+
+# Arabe : morceaux courts pour la darija seulement, sinon le quota du jour part en trois vidéos
+epuises.clear()
+long = np.full(16000 * 60 * 30, .1, np.float32)
+for variete, maxi in (("msa", 4), ("other", 4), ("darija", 40)):
+    appels.clear()
+    e._groq_times.clear()
+    e._groq_slot = lambda: None
+    with tempfile.TemporaryDirectory() as d:
+        segs = e.transcribe_with_groq(long, d, "ar", False, "gsk_essai", None, {}, variete)
+    assert len(appels) <= maxi, (variete, len(appels))
+    assert [x["start"] for x in segs] == sorted(x["start"] for x in segs) and len(segs) == len(appels)
+    if variete == "darija":
+        assert len(appels) >= 30, "la darija doit garder des morceaux d'une minute au plus"
 print("ok      quota Groq")
