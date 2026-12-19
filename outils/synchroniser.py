@@ -192,7 +192,7 @@ def main():
         shutil.copytree(os.path.join(out, folder), os.path.join(WEB, folder))
     # Images : sans les visuels des cas d'usage ni les images de partage
     shutil.copytree(os.path.join(out, "img"), os.path.join(WEB, "img"),
-                    ignore=shutil.ignore_patterns("usecases", "app", "og-*.png"))
+                    ignore=shutil.ignore_patterns("usecases", "app", "partage", "og-*.png"))
     os.remove(os.path.join(WEB, "js", "analytics.js"))
     # Aide sous le champ : l'application accepte aussi un fichier (dictionnaire dans l'ordre fr, en, ar)
     path = os.path.join(WEB, "js", "i18n-dict.js")
