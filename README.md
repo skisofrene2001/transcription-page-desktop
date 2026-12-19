@@ -24,9 +24,8 @@
 - **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries and quizzes.
 - **English, French and Arabic interface**, with full right-to-left layout.
 
-| Transcript | Settings | Arabic interface |
+| ![Paste a link, read the video: a transcript in the app](docs/card-transcript-en.jpg) | ![Runs on your own computer: settings with the optional Groq key](docs/card-local-en.jpg) | ![English, French and Arabic: the interface in Arabic](docs/card-arabic-en.jpg) |
 |---|---|---|
-| ![A transcript](docs/transcript.jpg) | ![Settings with the optional Groq key](docs/settings.jpg) | ![The interface in Arabic](docs/arabic.jpg) |
 
 ## Install
 
@@ -68,6 +67,20 @@ The app is not code-signed yet, so your system will warn you on first launch:
 | Translation, summaries, quizzes | No | Yes |
 
 Create a key at [console.groq.com/keys](https://console.groq.com/keys), then paste it in *Settings*.
+
+## Which model should I choose?
+
+Without a key, choose the Whisper model in *Settings*. These are our own measurements on a 2013 desktop processor (Intel Core i5-4570, no graphics card):
+
+| Model | Download | Wrong words: English | French | Arabic | Speed |
+|---|---|---|---|---|---|
+| Fast (tiny) | 80 MB | 3 to 4% | 24 to 27% | 50 to 53% | 14 to 44× playback |
+| Balanced (base) | 150 MB | 3 to 4% | 20 to 36% | 29 to 38% | 18 to 23× |
+| Accurate (small) | 490 MB | 2 to 3% | 12 to 17% | 17 to 27% | about 6× |
+
+The sample is small: clear synthetic voices, about 2 minutes 30 per language. Real videos are slower and less accurate, so treat these as rough estimates. [Full method and limits](https://transcription.page/en/guides/whisper-tiny-vs-base-vs-small/).
+
+If a transcript is full of errors, look at background noise first. With noise as loud as the voice, `small` got 6 to 11% of words wrong in English and 51 to 59% in Arabic, and cleaning the audio made it worse. [What we measured](https://transcription.page/en/guides/background-noise-transcription-errors/).
 
 ## Privacy
 
