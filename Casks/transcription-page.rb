@@ -1,9 +1,9 @@
 cask "transcription-page" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.1.0"
-  sha256 arm:   "d8a30a3130aa1d281d4d498828aad78610e909dd8218d6f1a681a660165f8e58",
-         intel: "cdad40ffeb0677ed3341701424ec08c67319e92a190057c247bca2223075ea16"
+  version "1.1.1"
+  sha256 arm:   "256d8ffb69baae20b6c9e09d904f0b8a0f501611e1930dbf0ef4dfad6aef0305",
+         intel: "3f4fa44552e8db3e896988efda8e1199618f5dc43142d1e05516c87bb21f2819"
 
   url "https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v#{version}/transcription-page-#{version}-macos-#{arch}.dmg"
   name "transcription.page"
