@@ -24,9 +24,8 @@
 - **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries and quizzes.
 - **English, French and Arabic interface**, with full right-to-left layout.
 
-| Transcript | Settings | Arabic interface |
+| ![Paste a link, read the video: a transcript in the app](docs/card-transcript-en.jpg) | ![Runs on your own computer: settings with the optional Groq key](docs/card-local-en.jpg) | ![English, French and Arabic: the interface in Arabic](docs/card-arabic-en.jpg) |
 |---|---|---|
-| ![A transcript](docs/transcript.jpg) | ![Settings with the optional Groq key](docs/settings.jpg) | ![The interface in Arabic](docs/arabic.jpg) |
 
 ## Install
 

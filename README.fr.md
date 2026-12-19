@@ -10,9 +10,8 @@ transcription, traduction, résumé, quiz, exports `.txt` `.md` `.srt` `.vtt` `.
 
 <sub>Vraie transcription d'une vidéo publique de la NASA, sans clé ; l'attente est accélérée.</sub>
 
-| Transcription | Réglages et clé Groq | Interface en arabe |
+| ![Collez un lien, lisez la vidéo : une transcription dans l'application](docs/card-transcript-fr.jpg) | ![Tourne sur votre ordinateur : les réglages et la clé Groq facultative](docs/card-local-fr.jpg) | ![Français, anglais et arabe : l'interface en arabe](docs/card-arabic-fr.jpg) |
 |---|---|---|
-| ![Résultat d'une transcription](docs/transcript.jpg) | ![Réglages](docs/settings.jpg) | ![Interface en arabe](docs/arabic.jpg) |
 
 ## Télécharger
 
