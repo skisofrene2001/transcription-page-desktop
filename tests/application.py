@@ -25,6 +25,13 @@ def lire(chemin: str, data=None) -> bytes:
 
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as reglages:
     env = {**os.environ, "TP_PORT": str(port), "TP_BROWSER": "1", "APPDATA": reglages, "XDG_CONFIG_HOME": reglages}
+    vu = os.path.join(reglages, "navigateur.txt")       # ce que reçoit le navigateur lancé par l'application
+    if sys.platform.startswith("linux") and "BROWSER" not in env:
+        faux = os.path.join(reglages, "navigateur.sh")
+        with open(faux, "w") as f:
+            f.write(f'#!/bin/sh\necho "$1 [$LD_LIBRARY_PATH]" > "{vu}.tmp"; mv "{vu}.tmp" "{vu}"\n')
+        os.chmod(faux, 0o755)
+        env["BROWSER"] = faux + " %s"
     env.setdefault("BROWSER", "true")
     env.pop("GROQ_API_KEY", None)           # sans clé : c'est le modèle local qui doit travailler
     app = subprocess.Popen(sys.argv[1:], env=env)
@@ -40,6 +47,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as reglages:
                 time.sleep(.3)
         assert b"transcription" in lire("/")
         print("ok      démarrage et accueil", flush=True)
+        if env["BROWSER"] != "true" and sys.platform.startswith("linux"):
+            fin = time.time() + 20
+            while not os.path.isfile(vu):
+                assert time.time() < fin, "Le navigateur n'a pas été ouvert."
+                time.sleep(.2)
+            with open(vu) as f:
+                recu = f.read().strip()
+            # les bibliothèques de l'application ne doivent pas être imposées au navigateur du système
+            assert recu == f"{base}/ [{os.environ.get('LD_LIBRARY_PATH', '')}]", recu
+            print("ok      navigateur :", recu, flush=True)
 
         with open(os.path.join(ICI, "voix-en.ogg"), "rb") as f:
             job = json.loads(lire("/api/desktop/file?name=voix-en.ogg&language=en&model=tiny", f.read()))["job_id"]
