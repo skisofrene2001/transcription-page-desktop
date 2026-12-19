@@ -655,13 +655,27 @@ def _base(code: Optional[str]) -> str:
     return str(code or '').lower().split('-')[0].split('_')[0]
 
 
-def original_language_of(tracks: List[Dict[str, Any]], hint: Optional[str] = None) -> Optional[str]:
+def langue_doublee(info: Optional[dict]) -> Optional[str]:
+    """Video doublee (plusieurs langues audio) : langue de l'audio d'origine, marquee par YouTube. Sinon None."""
+    audios = [f for f in (info or {}).get('formats') or [] if f.get('language') and f.get('acodec') not in (None, 'none')]
+    best = max(audios, key=lambda f: f.get('language_preference') or -1, default=None)
+    if best and (best.get('language_preference') or -1) > 0 and len({_base(f['language']) for f in audios}) > 1:
+        return best['language']
+    return None
+
+
+def original_language_of(tracks: List[Dict[str, Any]], hint: Optional[str] = None,
+                         doublee: Optional[str] = None) -> Optional[str]:
     """
     Langue d'origine d'une video a partir de ses pistes [{'code','generated'}].
     La piste generee automatiquement (reconnaissance vocale de YouTube) est toujours dans la
     langue parlee ; les pistes manuelles peuvent etre des traductions (l'arabe arrive souvent en tete).
     """
     gens = [t for t in tracks if t.get('generated')]
+    if doublee:
+        # La piste generee peut venir du seul doublage (cours arabe rendu en anglais, 2026-12-19)
+        same = [t for t in gens + tracks if _base(t['code']) == _base(doublee)]
+        return same[0]['code'] if same else doublee
     if hint and len(gens) > 1:
         # Video doublee automatiquement par YouTube : une piste generee par langue de doublage ;
         # seule la langue de l'audio d'origine (donnee par YouTube) fait foi.
@@ -685,19 +699,27 @@ def _pick_track(tracks: list, code: str):
     return find(lambda t: t.language_code == code) or find(lambda t: _base(t.language_code) == _base(code))
 
 
-def _original_audio_language(video_id: str) -> Optional[str]:
-    """Langue de l'audio d'origine selon YouTube (utile pour les videos doublees automatiquement)."""
+def _titre_non_latin(video_id: str) -> bool:
+    """Titre surtout en ecriture non latine (requete legere, ~0,2 s) : une piste anglaise y est suspecte."""
+    import requests
+    try:
+        titre = requests.get('https://www.youtube.com/oembed', timeout=4, params={
+            'url': f'https://www.youtube.com/watch?v={video_id}', 'format': 'json'}).json().get('title') or ''
+    except Exception:
+        return False
+    lettres = [c for c in titre if c.isalpha()]
+    return sum(ord(c) > 0x24F for c in lettres) > len(lettres) / 2
+
+
+def _original_audio_language(video_id: str) -> Tuple[Optional[str], Optional[str]]:
+    """(langue de la video, langue de l'audio d'origine si la video est doublee) selon YouTube."""
     try:
         with yt_dlp.YoutubeDL({'quiet': True, 'no_warnings': True, 'skip_download': True}) as ydl:
             info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False) or {}
     except Exception:
-        return None
-    # Piste audio marquee "original" (language_preference la plus haute), sinon la langue de la video
-    audios = [f for f in info.get('formats') or [] if f.get('language') and f.get('acodec') not in (None, 'none')]
-    best = max(audios, key=lambda f: f.get('language_preference') or -1, default=None)
-    if best and (best.get('language_preference') or -1) > 0:
-        return best['language']
-    return info.get('language')
+        return None, None
+    doublee = langue_doublee(info)
+    return doublee or info.get('language'), doublee
 
 
 def youtube_languages(video_id: str) -> Dict[str, Any]:
@@ -711,14 +733,15 @@ def youtube_languages(video_id: str) -> Dict[str, Any]:
                   for t in _yt_api_tracks(video_id)]
     except Exception:
         pass
-    hint = None
-    if sum(t['generated'] for t in tracks) > 1:
-        hint = _original_audio_language(video_id)
+    hint = doublee = None
+    gens = [t for t in tracks if t['generated']]
+    if len(gens) > 1 or (gens and _base(gens[0]['code']) == 'en' and _titre_non_latin(video_id)):
+        hint, doublee = _original_audio_language(video_id)
     if not tracks:
         try:
             with yt_dlp.YoutubeDL({'quiet': True, 'no_warnings': True, 'skip_download': True}) as ydl:
                 info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False) or {}
-            hint = info.get('language')
+            hint, doublee = info.get('language'), langue_doublee(info)
             for code, fmts in (info.get('subtitles') or {}).items():
                 if code != 'live_chat':
                     tracks.append({'code': code, 'name': (fmts or [{}])[0].get('name') or code, 'generated': False})
@@ -728,7 +751,7 @@ def youtube_languages(video_id: str) -> Dict[str, Any]:
         except Exception:
             pass
 
-    original = original_language_of(tracks, hint)
+    original = original_language_of(tracks, hint, doublee)
     seen, out = set(), []
     # Une entree par langue (manuelle de preference), la langue d'origine en premier
     ordered = sorted(tracks, key=lambda t: (_base(t['code']) != _base(original), t['generated']))
@@ -804,6 +827,7 @@ def transcribe_youtube(video_id: str, language: str = 'auto', allow_translation:
     whisper_lang = None if auto_lang else _base(language)
     url = f"https://www.youtube.com/watch?v={video_id}"
 
+    doublee = langue_doublee(raw_info)
     limit = int(info.get('max_whisper') or 0)
     # Piste arabe generee par YouTube : tres approximative (surtout pour les dialectes) ;
     # la reconnaissance Groq reconnait la variete (fusha, darija...) et l'ecrit fidelement.
@@ -828,7 +852,7 @@ def transcribe_youtube(video_id: str, language: str = 'auto', allow_translation:
             if tracks:
                 if auto_lang:
                     want = original_language_of(
-                        [{'code': t.language_code, 'generated': t.is_generated} for t in tracks], lang_hint)
+                        [{'code': t.language_code, 'generated': t.is_generated} for t in tracks], lang_hint, doublee)
                     whisper_lang = _base(want)
                 else:
                     want = language
@@ -858,17 +882,23 @@ def transcribe_youtube(video_id: str, language: str = 'auto', allow_translation:
                 meta = raw_info or ydl.extract_info(url, download=False) or {}
                 manual = meta.get('subtitles') or {}
                 autos = meta.get('automatic_captions') or {}
+                doublee = doublee or langue_doublee(meta)
                 if auto_lang:
-                    orig = (next((k[:-5] for k in autos if k.endswith('-orig')), None)
+                    orig = (doublee or next((k[:-5] for k in autos if k.endswith('-orig')), None)
                             or meta.get('language') or lang_hint)
                     whisper_lang = _base(orig) or None
                     languages = [orig] if orig else []
                 else:
                     languages = [language]
+                if doublee:
+                    languages += [_base(l) for l in languages if _base(l) not in languages]
                 chosen_formats, chosen_lang, is_auto = None, None, False
                 for pool, pool_auto in ((manual, False), (autos, True)):
                     for l in languages:
-                        key = next((k for k in (l, f'{l}-orig') if k in pool), None)
+                        # Video doublee : sans « -orig », la piste automatique est traduite depuis le doublage
+                        noms = ((f'{l}-orig',) if pool_auto and doublee and _base(l) == _base(doublee)
+                                else (l, f'{l}-orig'))
+                        key = next((k for k in noms if k in pool), None)
                         if key:
                             chosen_formats, chosen_lang, is_auto = pool[key], l, pool_auto
                             break
