@@ -46,6 +46,7 @@ assert essai([REFUS, REFUS]) == (3, None)
 assert essai([REFUS] * 3) == (4, None)
 n, exc = essai([REFUS] * 4)
 assert n == 4 and isinstance(exc, Erreur)
+assert essai(["ERROR: Unsupported URL: https://www.tiktok.com/?_r=1"]) == (2, None)      # lien court TikTok
 n, exc = essai(["ERROR: This video is unavailable"])
 assert n == 1 and isinstance(exc, Erreur)
 n, exc = essai([REFUS], annuler)

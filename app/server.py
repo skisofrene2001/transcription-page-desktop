@@ -25,7 +25,7 @@ import paths
 import settings
 import transcription_engine as engine
 from transcription_engine import (
-    detect_platform, transcribe_video_universal, translate_transcript, youtube_languages,
+    LiveError, detect_platform, extraire_lien, transcribe_video_universal, translate_transcript, youtube_languages,
     TranslationUnavailable, ai_action, AI_ACTIONS, AIUnavailable, TRANSLATE_TARGETS,
     VideoTooLongError, WhisperTooLongError, SAMPLE_DEMOS, localized_sample, _HAS_WHISPER,
 )
@@ -76,7 +76,7 @@ async def http_error_handler(request: Request, exc: HTTPException):
 # =====================================================================
 ALLOWED_HOSTS = {
     "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be",
-    "instagram.com", "www.instagram.com",
+    "instagram.com", "www.instagram.com", "m.instagram.com",
     "tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com",
     "facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.watch",
 }
@@ -84,7 +84,9 @@ ALLOWED_TYPES = {"video", "short", "reel", "short_link"}
 
 
 def validate_video_url(raw: str) -> tuple:
-    url = (raw or "").strip()
+    if len(raw or "") > 5000:
+        api_error(400, "invalid_url", "Lien vide ou trop long.")
+    url = extraire_lien(raw)
     if not url or len(url) > 500:
         api_error(400, "invalid_url", "Lien vide ou trop long.")
     if "://" not in url:
@@ -98,10 +100,8 @@ def validate_video_url(raw: str) -> tuple:
         api_error(400, "unsupported", "Seuls les liens YouTube, Instagram, TikTok et Facebook sont acceptés.")
     detected = detect_platform(url)
     if detected.get("platform") not in ("youtube", "instagram", "tiktok", "facebook") or detected.get("type") not in ALLOWED_TYPES:
-        api_error(400, "unsupported", "Collez le lien d'une vidéo précise (pas d'une chaîne, d'un profil ou d'un direct).")
-    clean_url = detected.get("normalized_url") if detected["platform"] == "youtube" else url
-    if detected["platform"] in ("instagram", "tiktok"):
-        clean_url = clean_url.split("#", 1)[0].split("?", 1)[0]
+        api_error(400, "unsupported", "Collez le lien d'une vidéo précise (pas d'une chaîne, d'un profil ou d'un direct en cours).")
+    clean_url = detected["normalized_url"]          # sans ?igsh=, ?_t=... : suivi
     return clean_url, detected
 
 
@@ -127,6 +127,8 @@ def _hm(seconds: int) -> str:
 def map_error(e: Exception, platform: str) -> dict:
     if isinstance(e, WhisperTooLongError):
         return _err(413, "too_long_whisper", f"Vidéo trop longue pour la reconnaissance vocale ({_hm(e.duration)}).")
+    if isinstance(e, LiveError):
+        return _err(400, "unsupported", "Ce direct n'est pas terminé. Réessayez après la fin.")
     if isinstance(e, VideoTooLongError):
         return _err(413, "too_long", f"Vidéo trop longue ({_hm(e.duration)}). Maximum : {_hm(e.limit)}.")
     if isinstance(e, HTTPException) and isinstance(e.detail, dict):
@@ -134,6 +136,8 @@ def map_error(e: Exception, platform: str) -> dict:
     msg = str(e)
     print(f"[!] Erreur de transcription ({platform}): {msg[:500]}")
     low = msg.lower()
+    if "live event will begin" in low or "premieres in" in low:
+        return _err(400, "unsupported", "Ce direct n'est pas terminé. Réessayez après la fin.")
     if "empty media response" in low or "inappropriate" in low or "age-restricted" in low:
         return _err(404, "unavailable", "Vidéo privée, supprimée ou introuvable.")
     if any(k in low for k in ("sign in", "not a bot", "429", "too many requests", "login required", "rate-limit")):
