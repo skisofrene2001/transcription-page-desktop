@@ -627,6 +627,8 @@ def fetch_video_metadata(url: str, cookie_opts: Optional[dict] = None,
                     title = _clean_facebook_title(title, uploader)
     except Exception as e:
         # Fallback gracieux si extraction metadata stricte echoue
+        if raw is not None and 'not a bot' in str(e):
+            raw['bloque'] = e
         title = f"Vidéo {detected['platform'].capitalize()}"
         uploader = detected.get('id', 'Utilisateur')
 
@@ -868,7 +870,11 @@ def transcribe_youtube(video_id: str, language: str = 'auto', allow_translation:
                     elif full:
                         info['lang'] = chosen.language_code
                         return full, segments
-        except Exception:
+        except Exception as exc:
+            # Fiche et sous-titres refuses parce que YouTube bloque notre adresse : la suite echouerait aussi,
+            # et chaque requete de plus risque de prolonger le blocage (2 appels au lieu de 4, 2026-12-19)
+            if info.get('bloque') and type(exc).__name__ in ('IpBlocked', 'RequestBlocked'):
+                raise info['bloque']
             go_darija = False
         if go_darija:
             return darija_whisper()
@@ -1155,7 +1161,7 @@ def transcribe_video_universal(url: str, language: str = 'fr', translate: bool =
 
     full_text = ""
     segments = []
-    info = {'max_whisper': max_whisper_duration, 'method': 'subtitles'}
+    info = {'max_whisper': max_whisper_duration, 'method': 'subtitles', 'bloque': raw.get('bloque')}
 
     if detected['platform'] == 'youtube':
         vid_id = detected['id'] or url

@@ -38,3 +38,33 @@ for pistes, audio, manuels, autos, demande, attendu, langue in CAS:
                                     raw_info={**audio, "subtitles": manuels, "automatic_captions": autos})
     assert (texte, e._base(info["lang"])) == (attendu, langue), (demande, texte, info)
 print("ok      doublage :", len(CAS), "cas")
+
+# YouTube bloque notre adresse : on s'arrête si les deux voies sont refusées, on continue si une seule l'est
+appels = []
+IpBlocked = type("IpBlocked", (Exception,), {})
+
+
+class Bloque:
+    def __init__(self, options=None): pass
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def extract_info(self, url, download=False):
+        appels.append("fiche")
+        raise e.yt_dlp.utils.DownloadError("Sign in to confirm you're not a bot")
+
+
+def refus(v):
+    appels.append("sous-titres")
+    raise IpBlocked()
+
+
+e.yt_dlp.YoutubeDL = Bloque
+e._yt_api_tracks = refus
+try:
+    e.transcribe_video_universal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", language="auto")
+    raise SystemExit("le blocage aurait dû être signalé")
+except e.yt_dlp.utils.DownloadError as x:
+    assert "not a bot" in str(x) and appels == ["fiche", "sous-titres"], appels
+e._yt_api_tracks = lambda v: [piste("en")]
+assert e.transcribe_video_universal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", language="auto")["transcript"] == "texte en"
+print("ok      blocage : 2 appels, sous-titres gardés s'ils passent")
