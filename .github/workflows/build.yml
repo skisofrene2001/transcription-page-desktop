@@ -77,8 +77,33 @@ jobs:
       - name: ffmpeg et deno
         run: |
           python outils/preparer_binaires.py
-          bin/ffmpeg* -hide_banner -encoders | grep -q libopus
           bin/deno* --version
+
+      # ffmpeg réduit au son : compilé une fois, puis gardé tant que packaging/ffmpeg.sh ne change pas
+      - uses: actions/cache@v4
+        id: ffmpeg
+        with:
+          path: ffmpeg-pret
+          key: ffmpeg-${{ matrix.name }}-${{ hashFiles('packaging/ffmpeg.sh') }}
+
+      - name: ffmpeg réduit (compilation)
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -q && sudo apt-get install -yq nasm libssl-dev pkg-config ;;
+            macOS) brew install nasm pkgconf ;;
+            Windows) /c/msys64/usr/bin/bash -lc "pacman -S --noconfirm --needed make diffutils tar xz mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-pkgconf" ;;
+          esac
+          if [ "$RUNNER_OS" = Windows ]; then
+            MSYSTEM=UCRT64 /c/msys64/usr/bin/bash -lc "cd '$PWD' && bash packaging/ffmpeg.sh ffmpeg-travail"
+          else bash packaging/ffmpeg.sh ffmpeg-travail; fi
+          mkdir -p ffmpeg-pret && cp ffmpeg-travail/ffmpeg$([ "$RUNNER_OS" = Windows ] && echo .exe) ffmpeg-pret/
+
+      - name: ffmpeg réduit (comparaison avec le complet, 25 formats)
+        run: |
+          E=$([ "$RUNNER_OS" = Windows ] && echo .exe || true)
+          PYTHONIOENCODING=utf-8 python tests/ffmpeg.py ffmpeg-pret/ffmpeg$E bin/ffmpeg$E
+          cp ffmpeg-pret/ffmpeg$E bin/ffmpeg$E
 
       - name: Construction (PyInstaller)
         run: pyinstaller --noconfirm --distpath dist --workpath build packaging/transcription-page.spec
