@@ -252,6 +252,17 @@
         };
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    // Ouvrir le contexte graphique bloque la page : on attend un moment libre pour que le formulaire réponde d'abord.
+    // Les demandes reçues entre-temps sont rejouées.
+    const waiting = [];
+    const later = (name) => (arg) => { waiting.push([name, arg]); };
+    const stub = window.WaveBG = { setMode: later('setMode'), setPlatform: later('setPlatform'), pulse() {} };
+    const start = () => {
+        init();
+        if (window.WaveBG !== stub) waiting.forEach(([name, arg]) => window.WaveBG[name](arg));
+        else stub.setMode = stub.setPlatform = () => {};
+    };
+    const idle = () => { if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1000 }); else setTimeout(start, 50); };
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle);
 })();
