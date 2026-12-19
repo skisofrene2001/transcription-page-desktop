@@ -66,6 +66,8 @@
             const cfg = window.TP_CONFIG || {};
             const lim = e.code === 'too_long_whisper' ? (cfg.maxWhisperMinutes || 30) : (cfg.maxMinutes || 90);
             const txt = t(key, { n: fmtDuration(lim * 60) });
+            // Site seulement : l'application, elle, n'a pas ce bouton et accepte déjà 6 h
+            if (e.code === 'too_long' && $('#btn-app')) return `${txt} ${t('err.too_long_app')}`;
             if (txt !== key) return txt;
             if (e.status >= 500) return t('toast.network');
         }
@@ -631,6 +633,7 @@
             if (!h) return `${m} دقيقة`;
             return m ? `${h === 1 ? 'ساعة' : h + ' ساعات'} و${m} دقيقة` : (h === 1 ? 'ساعة' : `${h} ساعات`);
         }
+        if (h && !m) return `${h} h`;
         if (I18N.lang === 'en') return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
         return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
     }

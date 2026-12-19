@@ -367,7 +367,7 @@ def _segments(raw: list, limit: int) -> list:
     if not segs or len(segs) > limit:
         api_error(400, "bad_request", "Rien à traiter.")
     if sum(len(s["text"]) for s in segs) > MAX_TEXT_CHARS:
-        api_error(413, "too_long", "Texte trop long.")
+        api_error(413, "text_too_long", "Texte trop long.")
     return segs
 
 
