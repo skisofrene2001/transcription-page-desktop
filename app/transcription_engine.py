@@ -91,6 +91,24 @@ def _groq_slot() -> None:
 # Meilleur son, sinon la video. Mesure du 2026-11-21 : "le son le plus leger" (wa) prend sur
 # YouTube un flux HLS 15 fois plus lent (172 s contre 11 s pour 22 min) : ne pas y revenir.
 AUDIO_FORMAT = 'ba/b'
+# TikTok : le format « audio » est la musique ajoutee au montage, pas le son de la video (mesure du
+# 2026-12-19 : 10 mots de la chanson au lieu de 388 mots parles ; 3 videos fausses sur 8). On prend donc la
+# video sonore la plus legere, sauf si le son est celui de l'auteur et dure autant que la video.
+OPTS_TIKTOK = {'format': 'b[format_id!=download]/b/ba', 'format_sort': ['+size']}
+
+
+def _son_de_l_auteur(raw_info: Optional[dict]) -> bool:
+    i = raw_info or {}
+    return bool(i.get('duration') and i.get('channel') and i.get('artists') == [i['channel']]
+                and any(f.get('format_id') == 'audio' for f in i.get('formats') or []))
+
+
+def _duree_media(fichier: str) -> float:
+    """Duree du son (s), lue par ffmpeg ; 0 si inconnue."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', fichier], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    m = re.search(rb'Duration: (\d+):(\d+):([\d.]+)', r.stderr)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else 0.0
+
 # Amorce en darija : sans elle, large-v3 "traduit" les dialectes en arabe standard
 # (ex. "شوف معايا" -> "انظروا إلينا") et deforme les mots francais/anglais melanges.
 GROQ_CHUNK_S = 30                   # duree des morceaux envoyes pour l'arabe
@@ -338,6 +356,15 @@ def transcribe_with_groq(audio, temp_dir: str, language: Optional[str], translat
 
 
 
+def extraire_lien(texte: str) -> str:
+    """Premier lien d'un texte colle : les applications partagent souvent une phrase avec le lien."""
+    texte = (texte or "").strip()
+    m = re.search(r'https?://[^\s<>"]+', texte, re.I)
+    if not m and re.search(r'\s', texte):
+        m = re.search(r'(?:[\w-]+\.)+(?:com|be|watch)/[^\s<>"]+', texte, re.I)
+    return m.group(0).rstrip('.,;:!)]}»”’\'') if m else texte
+
+
 def detect_platform(url: str) -> Dict[str, Any]:
     """
     Detecte la plateforme (youtube, instagram, tiktok, facebook) et l'identifiant.
@@ -349,8 +376,8 @@ def detect_platform(url: str) -> Dict[str, Any]:
         (r'youtube\.com/watch\?(?:.*&)?v=([0-9A-Za-z_-]{11})', 'video'),
         (r'youtu\.be/([0-9A-Za-z_-]{11})', 'video'),
         (r'youtube\.com/shorts/([0-9A-Za-z_-]{11})', 'short'),
-        (r'youtube\.com/embed/([0-9A-Za-z_-]{11})', 'video'),
-        (r'youtube\.com/live/([0-9A-Za-z_-]{11})', 'live'),
+        (r'youtube\.com/(?:embed|v)/([0-9A-Za-z_-]{11})', 'video'),
+        (r'youtube\.com/live/([0-9A-Za-z_-]{11})', 'video'),    # direct termine ; en cours : LiveError
         (r'youtube\.com/@([A-Za-z0-9_.-]+)', 'channel'),
     ]
     for pat, kind in yt_patterns:
@@ -372,7 +399,8 @@ def detect_platform(url: str) -> Dict[str, Any]:
 
     # Instagram patterns
     insta_patterns = [
-        (r'instagram\.com/(?:reel|p|tv|share/reel)/([A-Za-z0-9_-]+)', 'reel'),
+        (r'instagram\.com/share/reel/([A-Za-z0-9_-]+)', 'short_link'),
+        (r'instagram\.com/(?:[A-Za-z0-9_.]+/)?(?:reels?|p|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)', 'reel'),
         (r'instagram\.com/([A-Za-z0-9_.-]+)', 'profile'),
     ]
     for pat, kind in insta_patterns:
@@ -382,15 +410,18 @@ def detect_platform(url: str) -> Dict[str, Any]:
                 'platform': 'instagram',
                 'id': m.group(1),
                 'type': kind,
-                'normalized_url': f"https://www.instagram.com/reel/{m.group(1)}/" if kind == 'reel' else f"https://www.instagram.com/{m.group(1)}/"
+                'normalized_url': {'reel': f"https://www.instagram.com/reel/{m.group(1)}/",
+                                   'short_link': f"https://www.instagram.com/share/reel/{m.group(1)}/"}.get(
+                                       kind, f"https://www.instagram.com/{m.group(1)}/")
             }
 
     # TikTok patterns
     tiktok_patterns = [
         (r'tiktok\.com/@([A-Za-z0-9_.-]+)/video/(\d+)', 'video'),
+        (r'tiktok\.com/()(?:v|embed(?:/v\d)?|player/v1)/(\d+)', 'video'),
         (r'tiktok\.com/t/([A-Za-z0-9_-]+)', 'short_link'),
         (r'tiktok\.com/@([A-Za-z0-9_.-]+)', 'profile'),
-        (r'vm\.tiktok\.com/([A-Za-z0-9_-]+)', 'short_link')
+        (r'v[mt]\.tiktok\.com/([A-Za-z0-9_-]+)', 'short_link')
     ]
     for pat, kind in tiktok_patterns:
         m = re.search(pat, url)
@@ -400,12 +431,13 @@ def detect_platform(url: str) -> Dict[str, Any]:
                 'platform': 'tiktok',
                 'id': item_id,
                 'type': kind,
-                'normalized_url': url
+                'normalized_url': (f"https://www.tiktok.com/@{m.group(1) or '_'}/video/{item_id}" if kind == 'video'
+                                   else re.split(r'[?#]', url)[0])
             }
 
     # Facebook patterns (reels, videos, liens de partage)
     fb_patterns = [
-        (r'facebook\.com/reel/(\d+)', 'reel'),
+        (r'facebook\.com/reels?/(\d+)', 'reel'),
         (r'facebook\.com/(?:watch/?\?(?:.*&)?v=|video\.php\?(?:.*&)?v=|[^?#]*/videos/(?:[^/?#]+/)?)(\d+)', 'video'),
         (r'facebook\.com/share/(?:r|v)/([A-Za-z0-9_-]+)', 'short_link'),
         (r'fb\.watch/([A-Za-z0-9_-]+)', 'short_link'),
@@ -889,7 +921,9 @@ def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, ess
                 ydl.download([url])
             return
         except yt_dlp.utils.DownloadError as exc:
-            if essai == essais or 'HTTP Error 403' not in str(exc):
+            # TikTok renvoie parfois un lien court vers sa page d'accueil, puis vers la video a l'essai suivant
+            passager = 'HTTP Error 403' in str(exc) or 'Unsupported URL: https://www.tiktok.com/?' in str(exc)
+            if essai == essais or not passager:
                 raise
         time.sleep(1.5 * essai)
         signe()
@@ -936,7 +970,24 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
         # TikTok : fichier introuvable), ni le telechargement du seul debut (ffmpeg, 4 fois plus lent)
         # ne font gagner du temps. Telechargement classique.
         if not local_file:
-            _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
+            refaire = False
+            if detect_platform(url)['platform'] == 'tiktok':
+                if _son_de_l_auteur(raw_info):
+                    try:
+                        _telecharger(url, {**ydl_opts, 'format': 'audio'}, temp_dir, lambda: report('download'))
+                    except yt_dlp.utils.DownloadError:
+                        pass
+                    sons = [os.path.join(temp_dir, f) for f in os.listdir(temp_dir)]
+                    refaire = len(sons) != 1 or abs(_duree_media(sons[0]) - raw_info['duration']) > 1.5
+                    for f in sons if refaire else []:
+                        os.remove(f)
+                else:
+                    refaire = True
+                ydl_opts.update(OPTS_TIKTOK)
+            else:
+                refaire = True
+            if refaire:
+                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
 
         downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)
@@ -1035,6 +1086,10 @@ class WhisperTooLongError(Exception):
         self.limit = limit
 
 
+class LiveError(Exception):
+    """Direct en cours ou a venir : a transcrire une fois termine."""
+
+
 class VideoTooLongError(Exception):
     """La video depasse la duree maximale autorisee."""
     def __init__(self, duration: int, limit: int):
@@ -1061,6 +1116,8 @@ def transcribe_video_universal(url: str, language: str = 'fr', translate: bool =
     analyse_s = round(time.time() - t0, 1)
     duration = float(metadata.get('duration') or 0)
     report('analyse', None, duration=duration, author=metadata.get('author'))
+    if (raw.get('info') or {}).get('live_status') in ('is_live', 'is_upcoming'):
+        raise LiveError()               # le son d'un direct n'a pas de fin
     if max_duration and duration > max_duration:
         raise VideoTooLongError(int(duration), max_duration)
 

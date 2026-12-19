@@ -186,6 +186,13 @@
         return 'unknown';
     }
 
+    // Les applications partagent souvent une phrase avec le lien : on ne garde que le lien
+    function extractLink(text) {
+        const s = (text || '').trim();
+        const m = s.match(/https?:\/\/[^\s<>"]+/i) || (/\s/.test(s) && s.match(/(?:[\w-]+\.)+(?:com|be|watch)\/[^\s<>"]+/i));
+        return m ? m[0].replace(/[.,;:!)\]}»”’']+$/, '') : s;
+    }
+
     function youtubeId(url) {
         const m = (url || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})(?![\w-])/);
         return m ? m[1] : null;
@@ -652,7 +659,8 @@
     async function transcribe() {
         if (state.busy) return;
         const input = $('#url-input');
-        const url = input.value.trim();
+        const url = extractLink(input.value);
+        if (url !== input.value) input.value = url;
         const notLink = url && parsePlatform(url) === 'invalid';
         if (!url || notLink) {
             showOmniError(t(notLink ? 'err.not_link' : 'toast.needUrl'));
