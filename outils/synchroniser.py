@@ -35,7 +35,9 @@ TXT = {
     "fr": {
         "footer": "Application de bureau : vos transcriptions restent sur cet ordinateur.",
         "site": "Site web", "support": "Soutenir le projet", "support_path": "/soutenir/",
-        "star": "Code source sur GitHub", "file": "Ouvrir un fichier", "model": "Modèle sur cet ordinateur (utilisé sans clé Groq)", "detect": "Collez un lien ou déposez un fichier audio ou vidéo", "update": "Version {v} disponible : télécharger",
+        "star": "Code source sur GitHub", "file": "Ouvrir des fichiers",
+        "q_now": "Fichier {i} sur {n} : {name}", "q_stop": "Arrêter après ce fichier", "q_stopped": "La suite est annulée.",
+        "q_end": "Fichiers transcrits : {ok} sur {n}. Retrouvez-les dans l’historique.", "q_fail": "Échec : {names}", "model": "Modèle sur cet ordinateur (utilisé sans clé Groq)", "detect": "Collez un lien ou déposez un fichier audio ou vidéo", "update": "Version {v} disponible : télécharger",
         "key": "Clé Groq (gratuite, facultative)",
         "key_hint": "Rapide et précise, active la darija, la traduction et l’onglet IA. Sans clé : Whisper sur cet ordinateur.",
         "key_get": "Obtenir une clé", "key_save": "Enregistrer",
@@ -45,7 +47,9 @@ TXT = {
     "en": {
         "footer": "Desktop app: your transcripts stay on this computer.",
         "site": "Website", "support": "Support the project", "support_path": "/en/support/",
-        "star": "Source code on GitHub", "file": "Open a file", "model": "Model on this computer (used without a Groq key)", "detect": "Paste a link or drop an audio or video file", "update": "Version {v} is available: download",
+        "star": "Source code on GitHub", "file": "Open files",
+        "q_now": "File {i} of {n}: {name}", "q_stop": "Stop after this file", "q_stopped": "The remaining files are cancelled.",
+        "q_end": "Files transcribed: {ok} of {n}. You can find them in the history.", "q_fail": "Failed: {names}", "model": "Model on this computer (used without a Groq key)", "detect": "Paste a link or drop an audio or video file", "update": "Version {v} is available: download",
         "key": "Groq key (free, optional)",
         "key_hint": "Fast and accurate; enables Darija, translation and the AI tab. Without a key: Whisper on this computer.",
         "key_get": "Get a key", "key_save": "Save",
@@ -55,7 +59,9 @@ TXT = {
     "ar": {
         "footer": "تطبيق سطح المكتب: تبقى نصوصك على هذا الحاسوب.",
         "site": "الموقع", "support": "ادعم المشروع", "support_path": "/ar/support/",
-        "star": "الشيفرة المصدرية على GitHub", "file": "فتح ملف", "model": "النموذج على هذا الحاسوب (يُستخدم من دون مفتاح Groq)", "detect": "الصق رابطًا أو أفلت ملفًا صوتيًا أو فيديو", "update": "الإصدار {v} متوفر: تنزيل",
+        "star": "الشيفرة المصدرية على GitHub", "file": "فتح ملفات",
+        "q_now": "الملف {i} من {n}: {name}", "q_stop": "التوقف بعد هذا الملف", "q_stopped": "أُلغيت بقية الملفات.",
+        "q_end": "الملفات المفرَّغة: {ok} من {n}. تجدها في السجل.", "q_fail": "تعذّر تفريغ: {names}", "model": "النموذج على هذا الحاسوب (يُستخدم من دون مفتاح Groq)", "detect": "الصق رابطًا أو أفلت ملفًا صوتيًا أو فيديو", "update": "الإصدار {v} متوفر: تنزيل",
         "key": "مفتاح Groq (مجاني، اختياري)",
         "key_hint": "سريع ودقيق، ويفعّل الدارجة والترجمة وأدوات الذكاء الاصطناعي. بدون مفتاح: Whisper على هذا الحاسوب.",
         "key_get": "احصل على مفتاح", "key_save": "حفظ",
@@ -143,8 +149,18 @@ def transform(html: str, lang: str) -> str:
                                 <span class="ico ico-sm" data-icon="upload"></span>
                                 <span>{esc(t["file"])}</span>
                             </button>
-                            <input type="file" id="file-input" accept="audio/*,video/*,.mkv,.m4a,.opus,.ogg" hidden>
+                            <input type="file" id="file-input" accept="audio/*,video/*,.mkv,.m4a,.opus,.ogg" multiple hidden>
                             ''' + actions)
+    # Plusieurs fichiers : lequel est en cours, combien il en reste, puis le bilan
+    progress = '<div class="progress" id="progress"'
+    if html.count(progress) != 1:
+        raise SystemExit("[!] Progression introuvable dans la page")
+    data = " ".join(f'data-{k}="{esc(t["q_" + k])}"' for k in ("now", "stopped", "end", "fail"))
+    html = html.replace(progress, f'''<div class="desktop-queue" id="file-queue" {data} hidden>
+                    <p role="status"></p>
+                    <button type="button" class="text-btn" id="file-queue-stop">{esc(t["q_stop"])}</button>
+                </div>
+                ''' + progress)
     html, n = re.subn(r'(id="detect-label" data-i18n="detect\.none">)[^<]*', lambda m: m.group(1) + esc(t["detect"]), html)
     if n != 1:
         raise SystemExit("[!] Texte d'aide introuvable dans la page")

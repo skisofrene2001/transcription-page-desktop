@@ -3,6 +3,7 @@
     pip install playwright && playwright install chromium
     python tests/interface.py            # ou --canal msedge / chrome pour un navigateur déjà installé
 """
+import json
 import os
 import socket
 import subprocess
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -34,6 +36,52 @@ def attendre(url: str, proc, limite: float = 60) -> None:
         except OSError:
             time.sleep(.2)
     raise SystemExit("L'application ne répond pas.")
+
+
+def controler_file(pg, base: str) -> None:
+    """Plusieurs fichiers : dans l'ordre, un échec n'arrête pas la suite, tout est dans l'historique."""
+    modele = json.load(urllib.request.urlopen(base + "/api/sample/youtube"))
+    recus, attente = [], {"s": 0}
+
+    def repondre(route):
+        nom = parse_qs(urlparse(route.request.url).query)["name"][0]
+        recus.append(nom)
+        time.sleep(attente["s"])
+        if nom.startswith("rate"):
+            route.fulfill(status=415, json={"detail": {"code": "bad_file", "message": "illisible"}})
+            return
+        titre = nom.rsplit(".", 1)[0]
+        route.fulfill(json={**modele, "platform": "file", "metadata": {**modele["metadata"], "title": titre}})
+
+    pg.route("**/api/desktop/file?*", repondre)
+    fichiers = [{"name": n, "mimeType": "audio/mpeg", "buffer": b"x"} for n in ("cours.mp3", "rate.mp3", "cours.mp4", "fin.mp3")]
+    ligne, fini = pg.locator("#file-queue p"), "!document.querySelector('#btn-transcribe').disabled"
+    avant = pg.locator("#history-count").text_content()
+    pg.locator("#file-input").set_input_files(fichiers)
+    pg.wait_for_function("document.querySelector('#file-queue p').textContent.includes('rate.mp3') && "
+                         "document.querySelector('#file-queue-stop').hidden", timeout=30000)
+    assert recus == ["cours.mp3", "rate.mp3", "cours.mp4", "fin.mp3"], recus
+    assert "3" in ligne.inner_text() and "4" in ligne.inner_text(), ligne.inner_text()
+    assert int(pg.locator("#history-count").text_content()) == int(avant or 0) + 3, "fichier absent de l'historique"
+    # Glisser-déposer, puis un ajout en cours de route, puis arrêt : le fichier commencé se termine, pas les suivants
+    recus.clear()
+    attente["s"] = 1
+    pg.wait_for_function(fini)
+    pg.evaluate("""() => { const d = new DataTransfer(); for (const n of ['a.mp3', 'b.mp3']) d.items.add(new File(['x'], n));
+        window.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); }""")
+    pg.locator("#file-input").set_input_files(fichiers[:1])
+    assert "3" in ligne.inner_text(), "le compteur ignore le fichier ajouté : " + ligne.inner_text()
+    pg.locator("#file-queue-stop").click()
+    arrete = pg.locator("#file-queue").get_attribute("data-stopped")
+    pg.wait_for_function("(m) => document.querySelector('#file-queue p').textContent.includes(m)", arg=arrete, timeout=20000)
+    assert recus == ["a.mp3"], recus
+    # Un seul fichier : pas de ligne de file d'attente
+    attente["s"] = 0
+    pg.wait_for_function(fini)
+    pg.locator("#file-input").set_input_files(fichiers[3:])
+    pg.wait_for_function("document.querySelector('#btn-transcribe').disabled")
+    assert pg.locator("#file-queue").is_hidden(), "ligne de file d'attente affichée pour un seul fichier"
+    pg.wait_for_function(fini)
 
 
 def controler(pg, base: str, chemin: str, largeur: int) -> None:
@@ -64,6 +112,8 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
     assert pg.locator(".oss-line a").is_visible(), "lien vers le code source invisible"
     pg.locator("#btn-export").click()
     pg.locator('#export-menu [role="menuitem"]').first.wait_for(state="visible", timeout=5000)
+    pg.keyboard.press("Escape")
+    controler_file(pg, base)
     debord = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
     assert debord <= 0, f"débordement horizontal de {debord}px"
     assert not erreurs, f"erreurs JavaScript : {erreurs}"

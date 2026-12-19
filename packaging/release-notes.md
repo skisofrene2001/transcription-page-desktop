@@ -18,16 +18,9 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 ## 🆕 Nouveautés · What's new
 
-- **Plus de phrases inventées sur un silence final** : sans clé Groq, quand l'enregistrement se termine par au moins 2 secondes de silence.
-  *No more made-up sentences over a silent ending: without a Groq key, when the recording ends with 2 seconds of silence or more.*
-- **Réglage du modèle plus clair** : il indique qu'il sert quand il n'y a pas de clé Groq · *Clearer model setting: it now says it is used without a Groq key*
-
-Depuis la v1.1.0 · *Since v1.1.0*
-
-- **Vos propres fichiers** : déposez un fichier audio ou vidéo dans la fenêtre, ou cliquez sur *Ouvrir un fichier*.
-  *Your own files: drop an audio or video file on the window, or click “Open a file”.*
-- **Mac Intel et Linux ARM** · *Intel Macs and Linux ARM*
-- **Avis de nouvelle version** en bas de page · *A note in the footer when a new version is out*
+- **Plusieurs fichiers à la suite** : déposez-les ensemble ou sélectionnez-les avec *Ouvrir des fichiers*. Un fichier illisible n'arrête pas les autres, et tout est rangé dans l'historique.
+  *Several files in a row: drop them together or select them with “Open files”. An unreadable file doesn't stop the others, and everything goes to the history.*
+- **Historique** : deux fichiers de même nom mais de format différent sont gardés tous les deux · *History: two files with the same name but different formats are both kept*
 
 ## ✨ Ce que fait l'application · What it does
 

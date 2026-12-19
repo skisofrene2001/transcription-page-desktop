@@ -17,7 +17,7 @@
 ## What it does
 
 - **Paste a link, get the text.** It uses the video's captions when they exist, and speech recognition when they don't.
-- **Open a file from your computer**, audio or video. Drop it on the window or use *Open a file*.
+- **Open files from your computer**, audio or video. Drop them on the window or use *Open files*: they are transcribed one after the other.
 - **Read it your way**: paragraphs, one sentence per line, or with timestamps. Search inside the text.
 - **Export** to `.txt`, `.md`, `.srt`, `.vtt` or `.json`.
 - **Runs without an API key.** Whisper transcribes on your computer.

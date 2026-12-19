@@ -127,15 +127,58 @@
         }).catch(() => {});
     }
 
-    // ---- Fichier audio ou video de l'ordinateur : bouton ou glisser-deposer
+    // ---- Fichiers audio ou video de l'ordinateur : bouton ou glisser-deposer, un par un
     function initFile() {
         const btn = document.getElementById('btn-file');
         const input = document.getElementById('file-input');
         const bar = document.getElementById('omnibar');
         if (!btn || !input || !bar || !window.TPDesktop) return;
-        const run = (f) => { if (f) window.TPDesktop.transcribeFile(f); };
+        const box = document.getElementById('file-queue');
+        const line = box.querySelector('p');
+        const stop = document.getElementById('file-queue-stop');
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        let queue = [], total = 0, running = false, stopped = false, current = null;
+        const fill = (key, v) => box.dataset[key].replace(/\{(\w+)\}/g, (_, k) => v[k]);
+        stop.addEventListener('click', () => { queue = []; stopped = true; stop.hidden = true; });
+
+        // Des fichiers ajoutes pendant le travail passent a la suite
+        async function run(files) {
+            queue.push(...files);
+            total += files.length;
+            if (running && current) show(...current);
+            if (running || !queue.length) return;
+            running = true;
+            let i = 0, ok = 0;
+            const failed = [];
+            while (queue.length) {
+                const file = queue.shift();
+                i++;
+                let res;
+                for (;;) {
+                    show(i, file.name);
+                    res = await window.TPDesktop.transcribeFile(file);
+                    if (res !== null) break;
+                    await wait(500);              // une transcription par lien est en cours
+                }
+                if (res) ok++; else failed.push(file.name);
+            }
+            if (total > 1) {
+                stop.hidden = true;
+                line.textContent = [fill('end', { ok, n: total }), stopped && box.dataset.stopped,
+                    failed.length && fill('fail', { names: failed.join(', ') })].filter(Boolean).join('\n');
+            }
+            total = 0;
+            running = stopped = false;
+            current = null;
+        }
+        function show(i, name) {
+            current = [i, name];
+            box.hidden = total < 2;
+            stop.hidden = !queue.length;
+            line.textContent = fill('now', { i, n: total, name });
+        }
         btn.addEventListener('click', () => input.click());
-        input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; run(f); });
+        input.addEventListener('change', () => { const f = [...input.files]; input.value = ''; run(f); });
         const hasFile = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
         let depth = 0;
         const mark = (on) => bar.classList.toggle('file-over', on);
@@ -147,7 +190,7 @@
             e.preventDefault();
             depth = 0;
             mark(false);
-            run(e.dataTransfer.files[0]);
+            run([...e.dataTransfer.files]);
         });
     }
 
