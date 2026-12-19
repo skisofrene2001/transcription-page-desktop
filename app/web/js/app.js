@@ -260,8 +260,7 @@
         tl.from('.topbar', { y: -24, opacity: 0, duration: 0.9 })
           .from('.brand-mark i', { scaleY: 0, transformOrigin: '50% 100%', stagger: 0.06, duration: 0.7 }, '<0.1')
           .from('#hero-title .wi', { yPercent: 110, rotate: 4, duration: 1.1, stagger: 0.05 }, '<0.05')
-          .from('.hero-sub', { y: 16, opacity: 0, duration: 0.9 }, '<0.35')
-          .from('.omnibar', { y: 30, opacity: 0, scale: 0.97, duration: 1.1 }, '<0.1')
+          .from('.omnibar', { y: 30, opacity: 0, scale: 0.97, duration: 1.1 }, '<0.45')
           .from('.platform-row-label, .demo-chip', { y: 14, opacity: 0, stagger: 0.07, duration: 0.8 }, '<0.3');
     }
 

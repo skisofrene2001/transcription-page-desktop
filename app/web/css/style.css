@@ -239,6 +239,8 @@ a.icon-btn { text-decoration: none; }
     -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 body:not(.ready) .hero-inner { visibility: hidden; }
+/* Lisible dès le premier affichage, sans attendre les scripts (plus grand élément de la page sur mobile) */
+body:not(.ready) .hero-sub { visibility: visible; }
 
 .hero-sub {
     max-width: 56ch; margin: 22px auto 40px;
