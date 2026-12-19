@@ -80,7 +80,7 @@ jobs:
           bin/deno* --version
 
       # ffmpeg réduit au son : compilé une fois, puis gardé tant que packaging/ffmpeg.sh ne change pas
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: ffmpeg
         with:
           path: ffmpeg-pret
@@ -104,6 +104,12 @@ jobs:
           E=$([ "$RUNNER_OS" = Windows ] && echo .exe || true)
           PYTHONIOENCODING=utf-8 python tests/ffmpeg.py ffmpeg-pret/ffmpeg$E bin/ffmpeg$E
           cp ffmpeg-pret/ffmpeg$E bin/ffmpeg$E
+
+      - uses: actions/cache/save@v4      # tout de suite : un échec plus loin ne fait pas recompiler
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        with:
+          path: ffmpeg-pret
+          key: ffmpeg-${{ matrix.name }}-${{ hashFiles('packaging/ffmpeg.sh') }}
 
       - name: Construction (PyInstaller)
         run: pyinstaller --noconfirm --distpath dist --workpath build packaging/transcription-page.spec
