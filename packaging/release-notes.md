@@ -18,6 +18,10 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 ## 🆕 Nouveautés · What's new
 
+- **TikTok : le bon son** : quand une musique était ajoutée à la vidéo, l'application transcrivait la chanson au lieu de la voix. C'est corrigé.
+  *TikTok: when a song was added to the video, the app transcribed the song instead of the voice. Fixed.*
+- **Plus de liens acceptés** : `vt.tiktok.com`, `instagram.com/reels/…`, directs YouTube terminés, et texte de partage collé avec le lien.
+  *More links accepted: `vt.tiktok.com`, `instagram.com/reels/…`, finished YouTube live streams, and share text pasted along with the link.*
 - **Plusieurs fichiers à la suite** : déposez-les ensemble ou sélectionnez-les avec *Ouvrir des fichiers*. Un fichier illisible n'arrête pas les autres, et tout est rangé dans l'historique.
   *Several files in a row: drop them together or select them with “Open files”. An unreadable file doesn't stop the others, and everything goes to the history.*
 - **YouTube** : un refus passager est réessayé tout seul · *a temporary refusal is retried automatically*

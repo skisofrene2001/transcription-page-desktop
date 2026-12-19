@@ -92,8 +92,23 @@ def _groq_slot() -> None:
 # YouTube un flux HLS 15 fois plus lent (172 s contre 11 s pour 22 min) : ne pas y revenir.
 AUDIO_FORMAT = 'ba/b'
 # TikTok : le format « audio » est la musique ajoutee au montage, pas le son de la video (mesure du
-# 2026-12-19 : 10 mots de la chanson au lieu de 388 mots parles). On prend donc la plus petite video sonore.
-AUDIO_FORMAT_TIKTOK = 'w[format_id!=download]/w/b'
+# 2026-12-19 : 10 mots de la chanson au lieu de 388 mots parles ; 3 videos fausses sur 8). On prend donc la
+# video sonore la plus legere, sauf si le son est celui de l'auteur et dure autant que la video.
+OPTS_TIKTOK = {'format': 'b[format_id!=download]/b/ba', 'format_sort': ['+size']}
+
+
+def _son_de_l_auteur(raw_info: Optional[dict]) -> bool:
+    i = raw_info or {}
+    return bool(i.get('duration') and i.get('channel') and i.get('artists') == [i['channel']]
+                and any(f.get('format_id') == 'audio' for f in i.get('formats') or []))
+
+
+def _duree_media(fichier: str) -> float:
+    """Duree du son (s), lue par ffmpeg ; 0 si inconnue."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', fichier], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    m = re.search(rb'Duration: (\d+):(\d+):([\d.]+)', r.stderr)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else 0.0
+
 # Amorce en darija : sans elle, large-v3 "traduit" les dialectes en arabe standard
 # (ex. "شوف معايا" -> "انظروا إلينا") et deforme les mots francais/anglais melanges.
 GROQ_CHUNK_S = 30                   # duree des morceaux envoyes pour l'arabe
@@ -943,7 +958,7 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_audio = os.path.join(temp_dir, 'video_audio.%(ext)s')
         ydl_opts = {
-            'format': AUDIO_FORMAT_TIKTOK if detect_platform(url)['platform'] == 'tiktok' else AUDIO_FORMAT,
+            'format': AUDIO_FORMAT,
             'outtmpl': temp_audio,
             'max_filesize': 600 * 1024 * 1024,  # videos jusqu'a 1 h 30
             'noplaylist': True,
@@ -955,7 +970,24 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
         # TikTok : fichier introuvable), ni le telechargement du seul debut (ffmpeg, 4 fois plus lent)
         # ne font gagner du temps. Telechargement classique.
         if not local_file:
-            _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
+            refaire = False
+            if detect_platform(url)['platform'] == 'tiktok':
+                if _son_de_l_auteur(raw_info):
+                    try:
+                        _telecharger(url, {**ydl_opts, 'format': 'audio'}, temp_dir, lambda: report('download'))
+                    except yt_dlp.utils.DownloadError:
+                        pass
+                    sons = [os.path.join(temp_dir, f) for f in os.listdir(temp_dir)]
+                    refaire = len(sons) != 1 or abs(_duree_media(sons[0]) - raw_info['duration']) > 1.5
+                    for f in sons if refaire else []:
+                        os.remove(f)
+                else:
+                    refaire = True
+                ydl_opts.update(OPTS_TIKTOK)
+            else:
+                refaire = True
+            if refaire:
+                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
 
         downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)

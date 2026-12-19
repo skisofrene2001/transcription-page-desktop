@@ -35,12 +35,16 @@ for brut, attendu in ACCEPTES.items():
 for brut in REFUSES:
     d = e.detect_platform(e.extraire_lien(brut))
     assert d["type"] not in BONS, (brut, d)
-# TikTok : la piste « audio » est la musique ajoutée, jamais le son de la vidéo
-F = [{"format_id": "audio", "vcodec": "none", "acodec": "aac"}, {"format_id": "download", "vcodec": "h264", "acodec": "aac"},
-     {"format_id": "h264_540p", "vcodec": "h264", "acodec": "aac"}, {"format_id": "h265_540p", "vcodec": "h265", "acodec": "none"},
-     {"format_id": "h264_1080p", "vcodec": "h264", "acodec": "aac"}]
-F = [{**f, "url": "https://x/" + f["format_id"], "ext": "mp4", "protocol": "https"} for f in F]
-with e.yt_dlp.YoutubeDL({"quiet": True}) as ydl:
-    choix = list(ydl.build_format_selector(e.AUDIO_FORMAT_TIKTOK)({"formats": F, "has_merged_format": True, "incomplete_formats": False}))
-assert [c["format_id"] for c in choix] == ["h264_540p"], choix
+# TikTok : la piste « audio » est la musique ajoutée, pas le son de la vidéo, sauf son de l'auteur
+F = [("audio", "none", "aac", None), ("download", "h264", "aac", None), ("h264_540p", "h264", "aac", 15), ("h265_540p", "h265", "aac", 5),
+     ("h265_muet", "h265", "none", 3), ("h264_1080p", "h264", "aac", 40)]
+F = [{"format_id": i, "vcodec": v, "acodec": a, "filesize": t and t * 10**6, "url": "https://x/" + i, "ext": "mp4"} for i, v, a, t in F]
+with e.yt_dlp.YoutubeDL({"quiet": True, "simulate": True, "extractor_args": {}, **e.OPTS_TIKTOK}) as ydl:
+    info = ydl.process_video_result({"id": "1", "title": "t", "extractor": "x", "extractor_key": "X", "webpage_url": "https://x", "formats": F}, download=False)
+assert info["format_id"] == "h265_540p", info["format_id"]
+AUTEUR = {"duration": 60, "channel": "Moi", "artists": ["Moi"], "formats": F}
+assert e._son_de_l_auteur(AUTEUR)
+for autre in ({"artists": ["Un chanteur"]}, {"artists": None}, {"channel": None, "artists": [None]}, {"duration": 0}, {"formats": F[1:]}):
+    assert not e._son_de_l_auteur({**AUTEUR, **autre}), autre
+assert not e._son_de_l_auteur(None)
 print("ok      liens :", len(ACCEPTES), "acceptés,", len(REFUSES), "refusés")
