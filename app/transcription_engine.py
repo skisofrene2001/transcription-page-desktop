@@ -62,6 +62,10 @@ def get_whisper_model(model_name: str = 'base'):
 # groq-key.txt a la racine du projet. Sans cle, ou en cas d'erreur / quota epuise : Whisper local.
 GROQ_API = 'https://api.groq.com/openai/v1/audio/'
 GROQ_MODEL = 'whisper-large-v3'
+# Quota journalier du plan gratuit compte par modele (100 requetes chacun, releve le 2026-12-19) : large-v3
+# epuise, le turbo prend la suite, bien avant le Whisper local. Il ne sait pas traduire.
+GROQ_BACKUP = 'whisper-large-v3-turbo'
+_groq_paused: Dict[str, float] = {}  # modele -> heure de retour annoncee par Groq
 GROQ_MAX_BYTES = 24 * 1024 * 1024   # limite du plan gratuit : 25 Mo par fichier
 GROQ_WORKERS = 4                    # morceaux d'arabe envoyes en meme temps
 GROQ_RPM = 20                       # limite du plan gratuit : 20 requetes Whisper par minute (tout le serveur)
@@ -87,10 +91,29 @@ def _groq_slot() -> None:
 # Meilleur son, sinon la video. Mesure du 2026-11-21 : "le son le plus leger" (wa) prend sur
 # YouTube un flux HLS 15 fois plus lent (172 s contre 11 s pour 22 min) : ne pas y revenir.
 AUDIO_FORMAT = 'ba/b'
+# TikTok : le format « audio » est la musique ajoutee au montage, pas le son de la video (mesure du
+# 2026-12-19 : 10 mots de la chanson au lieu de 388 mots parles ; 3 videos fausses sur 8). On prend donc la
+# video sonore la plus legere, sauf si le son est celui de l'auteur et dure autant que la video.
+OPTS_TIKTOK = {'format': 'b[format_id!=download]/b/ba', 'format_sort': ['+size']}
+
+
+def _son_de_l_auteur(raw_info: Optional[dict]) -> bool:
+    i = raw_info or {}
+    return bool(i.get('duration') and i.get('channel') and i.get('artists') == [i['channel']]
+                and any(f.get('format_id') == 'audio' for f in i.get('formats') or []))
+
+
+def _duree_media(fichier: str) -> float:
+    """Duree du son (s), lue par ffmpeg ; 0 si inconnue."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', fichier], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    m = re.search(rb'Duration: (\d+):(\d+):([\d.]+)', r.stderr)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else 0.0
+
 # Amorce en darija : sans elle, large-v3 "traduit" les dialectes en arabe standard
 # (ex. "شوف معايا" -> "انظروا إلينا") et deforme les mots francais/anglais melanges.
 GROQ_CHUNK_S = 30                   # duree des morceaux envoyes pour l'arabe
 GROQ_CHUNK_MAX_S = 60               # au-dela, Whisper oublie l'amorce darija
+GROQ_LONG_CHUNK_S = 600             # arabe litteraire et autres dialectes
 GROQ_DARIJA_PROMPT = 'شوف معايا خويا، راني نحكيلك بالدارجة كيفاش نخدمو بلا ما نترجمو.'
 # Amorce en arabe litteraire (ponctuation, orthographe soignee) pour les videos en fusha
 GROQ_MSA_PROMPT = 'مرحبًا بكم، سنتحدث اليوم عن هذا الموضوع بالتفصيل.'
@@ -224,31 +247,42 @@ def transcribe_with_groq(audio, temp_dir: str, language: Optional[str], translat
         _opus(samples, path)
         with calls_lock:
             detected['calls'] += 1
-        data = {'model': GROQ_MODEL, 'response_format': 'verbose_json', 'temperature': '0'}
+        data = {'response_format': 'verbose_json', 'temperature': '0'}
         if lang and not translate:
             data['language'] = lang
         if prompt and not translate:
             data['prompt'] = prompt
-        for attempt in range(6):
-            _groq_slot()
-            with open(path, 'rb') as f:
-                r = requests.post(GROQ_API + ('translations' if translate else 'transcriptions'),
-                                  headers={'Authorization': f'Bearer {key}'},
-                                  files={'file': ('audio.ogg', f, 'audio/ogg')}, data=data, timeout=300)
-            if r.status_code == 429 and attempt < 5:
+        models = [GROQ_MODEL] if translate else [GROQ_MODEL, GROQ_BACKUP]
+        error = 'Groq : quota epuise'
+        for model in models:
+            if _groq_paused.get(model, 0) > time.time():
+                continue
+            for attempt in range(6):
+                _groq_slot()
+                with open(path, 'rb') as f:
+                    r = requests.post(GROQ_API + ('translations' if translate else 'transcriptions'),
+                                      headers={'Authorization': f'Bearer {key}'},
+                                      files={'file': ('audio.ogg', f, 'audio/ogg')}, data={**data, 'model': model},
+                                      timeout=300)
+                if r.status_code != 429:
+                    break
                 # Limite du plan gratuit (20 requetes/min) : on attend le delai indique
                 try:
                     wait = float(r.headers.get('retry-after') or 5)
                 except ValueError:
                     wait = 5
-                if wait > 60:    # quota horaire/journalier epuise : repli sur Whisper local
+                if wait > 60:    # quota horaire/journalier epuise : modele suivant, puis Whisper local
+                    _groq_paused[model] = time.time() + wait
                     break
-                time.sleep(wait + 0.5)
-                continue
-            break
-        if r.status_code != 200:
-            raise RuntimeError(f"Groq HTTP {r.status_code} : {r.text[:200]}")
-        return r.json()
+                if attempt < 5:
+                    time.sleep(wait + 0.5)
+            if r.status_code == 200:
+                detected['model'] = model
+                return r.json()
+            error = f"Groq HTTP {r.status_code} : {r.text[:200]}"
+            if r.status_code != 429:
+                break
+        raise RuntimeError(error)
 
     def segments_of(result: dict, offset: float) -> List[Dict[str, Any]]:
         out = []
@@ -302,6 +336,11 @@ def transcribe_with_groq(audio, temp_dir: str, language: Optional[str], translat
             variety = classify_arabic(sample) or 'darija'
             if variety != 'darija':
                 results = {}          # on refait ces morceaux avec la bonne amorce
+        if variety != 'darija':
+            # Seule la darija a besoin de morceaux courts (amorce oubliee apres une minute). Ailleurs, des
+            # morceaux de 10 min : 30 min de video = 3 appels au lieu de 30, sur 100 par jour.
+            cuts = _split_on_silences(audio, GROQ_LONG_CHUNK_S)
+            n = len(cuts) - 1
         detected['variety'] = variety
         prompt = ARABIC_PROMPTS[variety]
         futures = {pool.submit(part, i, prompt): i for i in range(n) if i not in results}
@@ -317,6 +356,15 @@ def transcribe_with_groq(audio, temp_dir: str, language: Optional[str], translat
 
 
 
+def extraire_lien(texte: str) -> str:
+    """Premier lien d'un texte colle : les applications partagent souvent une phrase avec le lien."""
+    texte = (texte or "").strip()
+    m = re.search(r'https?://[^\s<>"]+', texte, re.I)
+    if not m and re.search(r'\s', texte):
+        m = re.search(r'(?:[\w-]+\.)+(?:com|be|watch)/[^\s<>"]+', texte, re.I)
+    return m.group(0).rstrip('.,;:!)]}»”’\'') if m else texte
+
+
 def detect_platform(url: str) -> Dict[str, Any]:
     """
     Detecte la plateforme (youtube, instagram, tiktok, facebook) et l'identifiant.
@@ -328,8 +376,8 @@ def detect_platform(url: str) -> Dict[str, Any]:
         (r'youtube\.com/watch\?(?:.*&)?v=([0-9A-Za-z_-]{11})', 'video'),
         (r'youtu\.be/([0-9A-Za-z_-]{11})', 'video'),
         (r'youtube\.com/shorts/([0-9A-Za-z_-]{11})', 'short'),
-        (r'youtube\.com/embed/([0-9A-Za-z_-]{11})', 'video'),
-        (r'youtube\.com/live/([0-9A-Za-z_-]{11})', 'live'),
+        (r'youtube\.com/(?:embed|v)/([0-9A-Za-z_-]{11})', 'video'),
+        (r'youtube\.com/live/([0-9A-Za-z_-]{11})', 'video'),    # direct termine ; en cours : LiveError
         (r'youtube\.com/@([A-Za-z0-9_.-]+)', 'channel'),
     ]
     for pat, kind in yt_patterns:
@@ -351,7 +399,8 @@ def detect_platform(url: str) -> Dict[str, Any]:
 
     # Instagram patterns
     insta_patterns = [
-        (r'instagram\.com/(?:reel|p|tv|share/reel)/([A-Za-z0-9_-]+)', 'reel'),
+        (r'instagram\.com/share/reel/([A-Za-z0-9_-]+)', 'short_link'),
+        (r'instagram\.com/(?:[A-Za-z0-9_.]+/)?(?:reels?|p|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)', 'reel'),
         (r'instagram\.com/([A-Za-z0-9_.-]+)', 'profile'),
     ]
     for pat, kind in insta_patterns:
@@ -361,15 +410,18 @@ def detect_platform(url: str) -> Dict[str, Any]:
                 'platform': 'instagram',
                 'id': m.group(1),
                 'type': kind,
-                'normalized_url': f"https://www.instagram.com/reel/{m.group(1)}/" if kind == 'reel' else f"https://www.instagram.com/{m.group(1)}/"
+                'normalized_url': {'reel': f"https://www.instagram.com/reel/{m.group(1)}/",
+                                   'short_link': f"https://www.instagram.com/share/reel/{m.group(1)}/"}.get(
+                                       kind, f"https://www.instagram.com/{m.group(1)}/")
             }
 
     # TikTok patterns
     tiktok_patterns = [
         (r'tiktok\.com/@([A-Za-z0-9_.-]+)/video/(\d+)', 'video'),
+        (r'tiktok\.com/()(?:v|embed(?:/v\d)?|player/v1)/(\d+)', 'video'),
         (r'tiktok\.com/t/([A-Za-z0-9_-]+)', 'short_link'),
         (r'tiktok\.com/@([A-Za-z0-9_.-]+)', 'profile'),
-        (r'vm\.tiktok\.com/([A-Za-z0-9_-]+)', 'short_link')
+        (r'v[mt]\.tiktok\.com/([A-Za-z0-9_-]+)', 'short_link')
     ]
     for pat, kind in tiktok_patterns:
         m = re.search(pat, url)
@@ -379,12 +431,13 @@ def detect_platform(url: str) -> Dict[str, Any]:
                 'platform': 'tiktok',
                 'id': item_id,
                 'type': kind,
-                'normalized_url': url
+                'normalized_url': (f"https://www.tiktok.com/@{m.group(1) or '_'}/video/{item_id}" if kind == 'video'
+                                   else re.split(r'[?#]', url)[0])
             }
 
     # Facebook patterns (reels, videos, liens de partage)
     fb_patterns = [
-        (r'facebook\.com/reel/(\d+)', 'reel'),
+        (r'facebook\.com/reels?/(\d+)', 'reel'),
         (r'facebook\.com/(?:watch/?\?(?:.*&)?v=|video\.php\?(?:.*&)?v=|[^?#]*/videos/(?:[^/?#]+/)?)(\d+)', 'video'),
         (r'facebook\.com/share/(?:r|v)/([A-Za-z0-9_-]+)', 'short_link'),
         (r'fb\.watch/([A-Za-z0-9_-]+)', 'short_link'),
@@ -858,6 +911,26 @@ def sans_silence_final(audio, rate: int = 16000, seuil: float = 0.002, mini: flo
     return audio[:0]
 
 
+def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, essais: int = 4) -> None:
+    """Telecharge le son. YouTube refuse parfois le fichier (403) puis l'accepte aussitot : mesure du 2026-12-19,
+    3 videos sur 9 refusees au premier essai, toutes passees en 3 essais au plus. Les autres erreurs ne sont pas reessayees.
+    signe : appele avant chaque nouvel essai (peut lever une exception pour annuler)."""
+    for essai in range(1, essais + 1):
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([url])
+            return
+        except yt_dlp.utils.DownloadError as exc:
+            # TikTok renvoie parfois un lien court vers sa page d'accueil, puis vers la video a l'essai suivant
+            passager = 'HTTP Error 403' in str(exc) or 'Unsupported URL: https://www.tiktok.com/?' in str(exc)
+            if essai == essais or not passager:
+                raise
+        time.sleep(1.5 * essai)
+        signe()
+        for f in os.listdir(dossier):            # reste d'un essai interrompu
+            os.remove(os.path.join(dossier, f))
+
+
 def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'base',
                            translate: bool = False, on_progress=None,
                            duration: float = 0, info: Optional[dict] = None,
@@ -897,8 +970,24 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
         # TikTok : fichier introuvable), ni le telechargement du seul debut (ffmpeg, 4 fois plus lent)
         # ne font gagner du temps. Telechargement classique.
         if not local_file:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([url])
+            refaire = False
+            if detect_platform(url)['platform'] == 'tiktok':
+                if _son_de_l_auteur(raw_info):
+                    try:
+                        _telecharger(url, {**ydl_opts, 'format': 'audio'}, temp_dir, lambda: report('download'))
+                    except yt_dlp.utils.DownloadError:
+                        pass
+                    sons = [os.path.join(temp_dir, f) for f in os.listdir(temp_dir)]
+                    refaire = len(sons) != 1 or abs(_duree_media(sons[0]) - raw_info['duration']) > 1.5
+                    for f in sons if refaire else []:
+                        os.remove(f)
+                else:
+                    refaire = True
+                ydl_opts.update(OPTS_TIKTOK)
+            else:
+                refaire = True
+            if refaire:
+                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
 
         downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)
@@ -945,7 +1034,7 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
             try:
                 raw_segments = transcribe_with_groq(audio_array, temp_dir, whisper_lang, translate, key, report,
                                                     heard, variety)
-                model_name = 'groq-' + GROQ_MODEL
+                model_name = 'groq-' + heard.get('model', GROQ_MODEL)
             except Exception as exc:
                 print(f"[groq] echec, repli sur Whisper local : {exc}", file=sys.stderr, flush=True)
         if raw_segments is None:
@@ -997,6 +1086,10 @@ class WhisperTooLongError(Exception):
         self.limit = limit
 
 
+class LiveError(Exception):
+    """Direct en cours ou a venir : a transcrire une fois termine."""
+
+
 class VideoTooLongError(Exception):
     """La video depasse la duree maximale autorisee."""
     def __init__(self, duration: int, limit: int):
@@ -1023,6 +1116,8 @@ def transcribe_video_universal(url: str, language: str = 'fr', translate: bool =
     analyse_s = round(time.time() - t0, 1)
     duration = float(metadata.get('duration') or 0)
     report('analyse', None, duration=duration, author=metadata.get('author'))
+    if (raw.get('info') or {}).get('live_status') in ('is_live', 'is_upcoming'):
+        raise LiveError()               # le son d'un direct n'a pas de fin
     if max_duration and duration > max_duration:
         raise VideoTooLongError(int(duration), max_duration)
 

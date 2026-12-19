@@ -142,9 +142,9 @@
                             </label>
                             <button type="button" class="text-btn" id="btn-file">
                                 <span class="ico ico-sm" data-icon="upload"></span>
-                                <span>فتح ملف</span>
+                                <span>فتح ملفات</span>
                             </button>
-                            <input type="file" id="file-input" accept="audio/*,video/*,.mkv,.m4a,.opus,.ogg" hidden>
+                            <input type="file" id="file-input" accept="audio/*,video/*,.mkv,.m4a,.opus,.ogg" multiple hidden>
                             <button class="text-btn" id="btn-settings" aria-expanded="false" aria-controls="settings">
                                 <span class="ico ico-sm" data-icon="sliders"></span>
                                 <span data-i18n="btn.settings">الإعدادات</span>
@@ -226,6 +226,10 @@
                 </div>
 
                 <!-- Progression -->
+                <div class="desktop-queue" id="file-queue" data-now="الملف {i} من {n}: {name}" data-stopped="أُلغيت بقية الملفات." data-end="الملفات المفرَّغة: {ok} من {n}. تجدها في السجل." data-fail="تعذّر تفريغ: {names}" hidden>
+                    <p role="status"></p>
+                    <button type="button" class="text-btn" id="file-queue-stop">التوقف بعد هذا الملف</button>
+                </div>
                 <div class="progress" id="progress" hidden aria-live="polite">
                     <div class="progress-head">
                         <span class="progress-title" id="progress-title" data-i18n="progress.title">جارٍ استخراج النص</span>
@@ -599,7 +603,7 @@
     
     <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
     <script src="/js/three-bg.js?v=ba913f4666" defer></script>
-    <script src="/js/app.js?v=83993b6729" defer></script>
+    <script src="/js/app.js?v=d8568255ce" defer></script>
     
     <script src="/desktop.js" defer></script>
 </body>

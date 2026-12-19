@@ -27,6 +27,9 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: python outils/preparer_binaires.py   # ffmpeg : fichiers de l'ordinateur
       - run: python tests/silence.py
+      - run: python tests/groq.py
+      - run: python tests/telechargement.py
+      - run: python tests/liens.py
       - run: python tests/interface.py
 
   build:
@@ -81,18 +84,22 @@ jobs:
       - name: Construction (PyInstaller)
         run: pyinstaller --noconfirm --distpath dist --workpath build packaging/transcription-page.spec
 
-      - name: Test de démarrage
+      - name: Essai de l'application construite (démarrage, transcription locale)
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/transcription-page/transcription-page.exe
-          elif [ "$RUNNER_OS" = "macOS" ]; then EXE="dist/transcription.page.app/Contents/MacOS/transcription-page"
+          if [ "$RUNNER_OS" = "macOS" ]; then EXE="dist/transcription.page.app/Contents/MacOS/transcription-page"
           else EXE=dist/transcription-page/transcription-page; fi
-          TP_BROWSER=1 BROWSER=true "$EXE" --browser &
-          for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:47821/api/health; then echo; OK=1; break; fi
-            sleep 2
-          done
-          curl -sf http://127.0.0.1:47821/ -o accueil.html && grep -q "transcription" accueil.html
-          [ "$OK" = "1" ]
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE="$EXE.exe"; fi
+          python tests/application.py "$EXE" --browser
+
+      - name: Poids (plus gros fichiers, en Mo)
+        run: |
+          python - <<'EOF'
+          import os
+          f = [(os.path.getsize(p), p) for d, _, n in os.walk("dist") for x in n if not os.path.islink(p := os.path.join(d, x))]
+          print(f"{sum(t for t, _ in f) / 1e6:.0f} au total")
+          for t, p in sorted(f, reverse=True)[:40]:
+              print(f"{t / 1e6:7.1f}  {p}")
+          EOF
 
       - name: Paquet Windows (installateur)
         if: runner.os == 'Windows'
@@ -108,8 +115,12 @@ jobs:
           mkdir -p release dmg
           cp -R "dist/transcription.page.app" dmg/
           ln -s /Applications dmg/Applications
-          hdiutil create -volname "transcription.page" -srcfolder dmg -ov -format UDZO \
-            "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg"
+          for i in 1 2 3 4 5; do      # « Resource busy » : panne passagère des Mac de GitHub
+            hdiutil create -volname "transcription.page" -srcfolder dmg -ov -format ULMO \
+              "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg" && break
+            [ $i -lt 5 ] && sleep 10 || exit 1
+          done
+          hdiutil verify "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg"
 
       - name: Paquet Linux (.tar.gz)
         if: runner.os == 'Linux'

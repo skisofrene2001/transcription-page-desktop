@@ -186,6 +186,13 @@
         return 'unknown';
     }
 
+    // Les applications partagent souvent une phrase avec le lien : on ne garde que le lien
+    function extractLink(text) {
+        const s = (text || '').trim();
+        const m = s.match(/https?:\/\/[^\s<>"]+/i) || (/\s/.test(s) && s.match(/(?:[\w-]+\.)+(?:com|be|watch)\/[^\s<>"]+/i));
+        return m ? m[0].replace(/[.,;:!)\]}»”’']+$/, '') : s;
+    }
+
     function youtubeId(url) {
         const m = (url || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})(?![\w-])/);
         return m ? m[1] : null;
@@ -653,7 +660,8 @@
     async function transcribe() {
         if (state.busy) return;
         const input = $('#url-input');
-        const url = input.value.trim();
+        const url = extractLink(input.value);
+        if (url !== input.value) input.value = url;
         const notLink = url && parsePlatform(url) === 'invalid';
         if (!url || notLink) {
             showOmniError(t(notLink ? 'err.not_link' : 'toast.needUrl'));
@@ -697,9 +705,10 @@
         }
     }
 
-    // Application de bureau : fichier audio ou vidéo de l'ordinateur (traité par le serveur local)
+    // Application de bureau : fichier audio ou vidéo de l'ordinateur (traité par le serveur local).
+    // Renvoie null si une transcription est déjà en cours, sinon true ou false (échec).
     async function transcribeFile(file) {
-        if (!file || state.busy) return;
+        if (!file || state.busy) return null;
         fx('click');
         clearOmniError();
         $('#url-input').value = '';
@@ -716,10 +725,12 @@
             saveHistory(data, url);
             fx('success');
             toast(t('toast.done'));
+            return true;
         } catch (e) {
             await finish(false);
             fx('error');
             showOmniError(errorMessage(e));
+            return false;
         } finally {
             setBusy(false);
         }
@@ -1824,7 +1835,9 @@
 
     function saveHistory(data, url) {
         const title = data.metadata && data.metadata.title;
-        state.history = state.history.filter((h) => h.url !== url && (h.data.metadata || {}).title !== title);
+        // Fichiers de l'ordinateur : « cours.mp3 » et « cours.mp4 » ont le même titre, on garde les deux
+        const isFile = url.startsWith('file:');
+        state.history = state.history.filter((h) => h.url !== url && (isFile || (h.data.metadata || {}).title !== title));
         state.history.unshift({ at: Date.now(), url, data });
         state.history = state.history.slice(0, HISTORY_MAX);
         persistHistory();

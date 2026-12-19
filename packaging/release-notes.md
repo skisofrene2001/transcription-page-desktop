@@ -18,16 +18,19 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 ## 🆕 Nouveautés · What's new
 
-- **Plus de phrases inventées sur un silence final** : sans clé Groq, quand l'enregistrement se termine par au moins 2 secondes de silence.
-  *No more made-up sentences over a silent ending: without a Groq key, when the recording ends with 2 seconds of silence or more.*
-- **Réglage du modèle plus clair** : il indique qu'il sert quand il n'y a pas de clé Groq · *Clearer model setting: it now says it is used without a Groq key*
-
-Depuis la v1.1.0 · *Since v1.1.0*
-
-- **Vos propres fichiers** : déposez un fichier audio ou vidéo dans la fenêtre, ou cliquez sur *Ouvrir un fichier*.
-  *Your own files: drop an audio or video file on the window, or click “Open a file”.*
-- **Mac Intel et Linux ARM** · *Intel Macs and Linux ARM*
-- **Avis de nouvelle version** en bas de page · *A note in the footer when a new version is out*
+- **TikTok : le bon son** : quand une musique était ajoutée à la vidéo, l'application transcrivait la chanson au lieu de la voix. C'est corrigé.
+  *TikTok: when a song was added to the video, the app transcribed the song instead of the voice. Fixed.*
+- **Plus de liens acceptés** : `vt.tiktok.com`, `instagram.com/reels/…`, directs YouTube terminés, et texte de partage collé avec le lien.
+  *More links accepted: `vt.tiktok.com`, `instagram.com/reels/…`, finished YouTube live streams, and share text pasted along with the link.*
+- **Plusieurs fichiers à la suite** : déposez-les ensemble ou sélectionnez-les avec *Ouvrir des fichiers*. Un fichier illisible n'arrête pas les autres, et tout est rangé dans l'historique.
+  *Several files in a row: drop them together or select them with “Open files”. An unreadable file doesn't stop the others, and everything goes to the history.*
+- **YouTube** : un refus passager est réessayé tout seul · *a temporary refusal is retried automatically*
+- **Clé Groq** : quand le quota du jour est épuisé, un second modèle gratuit prend la suite avant Whisper local ; l'arabe littéraire consomme beaucoup moins d'appels.
+  *Groq key: when the daily quota runs out, a second free model takes over before local Whisper; Standard Arabic uses far fewer calls.*
+- **Téléchargements plus légers** : près de moitié moins sur Mac, environ 20 % de moins sous Linux. Des composants jamais utilisés ont été retirés.
+  *Smaller downloads: almost half the size on Mac, about 20% smaller on Linux. Components the app never used are gone.*
+- **Linux** : l'application n'impose plus ses bibliothèques au navigateur qu'elle ouvre · *the app no longer forces its own libraries on the browser it opens*
+- **Historique** : deux fichiers de même nom mais de format différent sont gardés tous les deux · *History: two files with the same name but different formats are both kept*
 
 ## ✨ Ce que fait l'application · What it does
 

@@ -29,6 +29,17 @@
 .desktop-update:hover { background: rgba(255,255,255,.06); }
 .desktop-update:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .desktop-update[hidden] { display: none; }
+.desktop-queue {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+    margin-top: 18px; padding: 10px 16px; min-height: 56px; text-align: start;
+    color: var(--text); font-size: .9rem; line-height: 1.5;
+    border-radius: var(--r-m);
+    background: rgba(14, 20, 58, .6);
+    backdrop-filter: blur(16px);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.desktop-queue[hidden], .desktop-queue [hidden] { display: none; }
+.desktop-queue p { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .omnibar.file-over { outline: 2px dashed var(--acc2); outline-offset: 6px; }
 @media (max-width: 480px) {
     .foot-actions { flex-wrap: wrap; }
