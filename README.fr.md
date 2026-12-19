@@ -56,6 +56,20 @@ Avec une clé **Groq** gratuite : Whisper large-v3 rapide et précis, darija, **
 
 La clé reste sur votre ordinateur (`settings.json` dans le dossier de configuration ci-dessous) et n'est envoyée qu'à Groq.
 
+## Quel modèle choisir ?
+
+Sans clé, choisissez le modèle Whisper dans les *Réglages*. Voici nos propres mesures, sur un processeur de 2013 (Intel Core i5-4570, sans carte graphique) :
+
+| Modèle | Téléchargement | Mots faux : français | Arabe | Anglais | Vitesse |
+|---|---|---|---|---|---|
+| Rapide (tiny) | 80 Mo | 24 à 27 % | 50 à 53 % | 3 à 4 % | 14 à 44 fois la lecture |
+| Équilibrée (base) | 150 Mo | 20 à 36 % | 29 à 38 % | 3 à 4 % | 18 à 23 fois |
+| Précise (small) | 490 Mo | 12 à 17 % | 17 à 27 % | 2 à 3 % | environ 6 fois |
+
+L'échantillon est petit : des voix de synthèse claires, environ 2 minutes 30 par langue. Les vraies vidéos sont plus lentes à traiter et donnent plus d'erreurs : prenez ces chiffres comme un ordre de grandeur. [Méthode et limites](https://transcription.page/guides/whisper-tiny-base-ou-small/).
+
+Si une transcription est pleine d'erreurs, cherchez d'abord du côté du bruit de fond. Avec un bruit aussi fort que la voix, `small` s'est trompé sur 22 à 28 % des mots en français et 51 à 59 % en arabe, et nettoyer le son a aggravé le résultat. [Ce que nous avons mesuré](https://transcription.page/guides/bruit-de-fond-et-erreurs-de-transcription/).
+
 ## Vie privée
 
 - Aucune statistique, aucun cookie, aucun compte. L'historique reste dans l'application.
