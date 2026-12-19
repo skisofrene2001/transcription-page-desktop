@@ -36,6 +36,29 @@
         return new ApiError(d.code || `http_${res.status}`, d.message || `HTTP ${res.status}`, res.status);
     }
 
+    // Partage de l'outil, sous le résultat. Rien de ce que le visiteur a transcrit n'est envoyé.
+    function bindShare() {
+        const row = $('#share-row');
+        if (!row) return;
+        const lang = document.documentElement.lang;
+        const link = (via) => `https://transcription.page/${lang === 'fr' ? '' : lang + '/'}?via=${via}`;
+        const msg = t('share.msg');
+        const btn = (k) => row.querySelector(`[data-share="${k}"]`);
+        btn('wa').href = `https://wa.me/?text=${encodeURIComponent(`${msg} ${link('wa')}`)}`;
+        btn('tg').href = `https://t.me/share/url?url=${encodeURIComponent(link('tg'))}&text=${encodeURIComponent(msg)}`;
+        btn('partage').hidden = !navigator.share;
+        row.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-share]');
+            if (!b) return;
+            const k = b.dataset.share;
+            track('share_tool', { via: k });
+            try {
+                if (k === 'partage') await navigator.share({ text: msg, url: link(k) });
+                else if (k === 'copie') { await navigator.clipboard.writeText(link(k)); toast(t('share.copied')); }
+            } catch (err) { if (k === 'copie') toast(t('toast.copyFail')); }
+        });
+    }
+
     function errorMessage(e) {
         if (e instanceof TypeError) return t('toast.network');
         if (e instanceof ApiError) {
@@ -1560,6 +1583,7 @@
         });
 
         // Nouvelle transcription
+        bindShare();
         $('#btn-new').addEventListener('click', () => {
             fx('click');
             const input = $('#url-input');

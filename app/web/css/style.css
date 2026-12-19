@@ -1836,6 +1836,19 @@ body.page-static { background: radial-gradient(1000px 600px at 50% -10%, #1A2263
     .seo-features { grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
 }
 
+/* Sous le résultat : partager l'outil (jamais le texte ni la vidéo du visiteur) */
+.share-row { margin: 22px 0 0; text-align: center; }
+.share-row p { margin: 0 0 10px; color: var(--text); font-weight: 500; }
+.share-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.share-btn {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--text); font: inherit; font-size: .92rem; text-decoration: none; cursor: pointer;
+}
+.share-btn[hidden] { display: none; }
+.share-btn:hover { border-color: var(--text-2); }
+.share-btn svg { width: 18px; height: 18px; flex: none; }
+
 /* Sous le résultat : lien vers le code source */
 .oss-line { margin: 14px 0 0; text-align: center; font-size: .9rem; }
 .oss-line a { display: inline-block; padding: 10px 6px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }

@@ -138,7 +138,17 @@ def map_error(e: Exception, platform: str) -> dict:
     low = msg.lower()
     if "live event will begin" in low or "premieres in" in low:
         return _err(400, "unsupported", "Ce direct n'est pas terminé. Réessayez après la fin.")
-    if "empty media response" in low or "inappropriate" in low or "age-restricted" in low:
+    # Facebook et YouTube réservent ces vidéos aux comptes connectés : réessayer ne sert à rien
+    if "age-restricted" in low or "confirm your age" in low:
+        return _err(403, "age_restricted", "Vidéo réservée aux adultes : la plateforme exige une connexion.")
+    if "no video formats found" in low or "there is no video in this post" in low:
+        return _err(422, "no_video", "Cette publication ne contient pas de vidéo lisible.")
+    if "no video found" in low:
+        return _err(404, "unavailable", "Vidéo privée, supprimée ou introuvable.")
+    # Seulement yt-dlp : un délai dépassé chez Groq ou au téléchargement du modèle ne vient pas de la plateforme
+    if type(e).__name__ == "DownloadError" and ("timed out" in low or "connection reset" in low):
+        return _err(502, "platform_timeout", "La plateforme n'a pas répondu à temps.")
+    if "empty media response" in low or "inappropriate" in low:
         return _err(404, "unavailable", "Vidéo privée, supprimée ou introuvable.")
     if any(k in low for k in ("sign in", "not a bot", "429", "too many requests", "login required", "rate-limit")):
         return _err(502, "blocked", "La plateforme bloque temporairement l'accès à cette vidéo.")

@@ -24,6 +24,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
   *Even smaller downloads: ffmpeg is now built for sound only, which is all the app needs.*
 - **Choix du modèle expliqué** dans les réglages : précision, vitesse et poids.
   *The model setting now explains accuracy, speed and size.*
+- **Messages d'erreur plus clairs** : vidéo réservée aux adultes, publication sans vidéo, plateforme qui ne répond pas ; une connexion expirée est réessayée.
+  *Clearer errors: age-restricted video, post without a video, platform not answering; timed-out connections are retried.*
 
 ## ✨ Ce que fait l'application · What it does
 

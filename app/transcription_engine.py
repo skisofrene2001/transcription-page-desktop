@@ -922,7 +922,9 @@ def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, ess
             return
         except yt_dlp.utils.DownloadError as exc:
             # TikTok renvoie parfois un lien court vers sa page d'accueil, puis vers la video a l'essai suivant
-            passager = 'HTTP Error 403' in str(exc) or 'Unsupported URL: https://www.tiktok.com/?' in str(exc)
+            # (Facebook : connexion sans reponse, vu 5 fois dans le journal)
+            passager = any(m in str(exc) for m in ('HTTP Error 403', 'Unsupported URL: https://www.tiktok.com/?',
+                                                   'timed out', 'Connection reset', 'HTTP Error 503'))
             if essai == essais or not passager:
                 raise
         time.sleep(1.5 * essai)

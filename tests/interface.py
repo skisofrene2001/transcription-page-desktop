@@ -111,6 +111,11 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
     pg.locator('[data-sample="youtube"]').click()
     pg.wait_for_selector("#sheet .reading .line", timeout=15000)
     assert pg.locator(".oss-line a").is_visible(), "lien vers le code source invisible"
+    # Partage de l'outil : des liens vers le site, rien de la transcription
+    assert pg.locator("#share-row").is_visible(), "partage invisible"
+    for reseau in ("wa", "tg"):
+        lien = pg.locator(f'[data-share="{reseau}"]').get_attribute("href")
+        assert f"via%3D{reseau}" in lien and "transcription.page" in lien, lien
     pg.locator("#btn-export").click()
     pg.locator('#export-menu [role="menuitem"]').first.wait_for(state="visible", timeout=5000)
     pg.keyboard.press("Escape")
