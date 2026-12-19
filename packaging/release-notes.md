@@ -12,20 +12,16 @@
 |:-:|---|---|
 | 🪟 | **Windows 10 / 11** (64 bits) | **[Installateur · Installer (.exe)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-windows-x64-setup.exe)** · [Portable (.zip)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-windows-x64-portable.zip) |
 | 🍎 | **macOS 11+** | **[Puce Apple · Apple Silicon (.dmg)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-macos-arm64.dmg)** · [Intel (.dmg)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-macos-x64.dmg) |
-| 🐧 | **Linux** (64 bits) | **[x64 (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-x64.tar.gz)** · [ARM64 (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-arm64.tar.gz) |
+| 🐧 | **Linux** (64 bits) | **[x64 (.AppImage)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-x64.AppImage)** · [ARM64 (.AppImage)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-arm64.AppImage) · [x64 (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-x64.tar.gz) · [ARM64 (.tar.gz)](https://github.com/skisofrene2001/transcription-page-desktop/releases/download/v{VERSION}/transcription-page-{VERSION}-linux-arm64.tar.gz) |
 
 Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everything included: nothing else to install.
 
 ## 🆕 Nouveautés · What's new
 
-- **Plusieurs fichiers à la suite** : déposez-les ensemble ou sélectionnez-les avec *Ouvrir des fichiers*. Un fichier illisible n'arrête pas les autres, et tout est rangé dans l'historique.
-  *Several files in a row: drop them together or select them with “Open files”. An unreadable file doesn't stop the others, and everything goes to the history.*
-- **YouTube** : un refus passager est réessayé tout seul · *a temporary refusal is retried automatically*
-- **Clé Groq** : quand le quota du jour est épuisé, un second modèle gratuit prend la suite avant Whisper local ; l'arabe littéraire consomme beaucoup moins d'appels.
-  *Groq key: when the daily quota runs out, a second free model takes over before local Whisper; Standard Arabic uses far fewer calls.*
-- **Téléchargements plus légers** : près de moitié moins sur Mac, environ 20 % de moins sous Linux. Des composants jamais utilisés ont été retirés.
-  *Smaller downloads: almost half the size on Mac, about 20% smaller on Linux. Components the app never used are gone.*
-- **Historique** : deux fichiers de même nom mais de format différent sont gardés tous les deux · *History: two files with the same name but different formats are both kept*
+- **Linux : un AppImage**, un seul fichier à télécharger et à lancer, sans rien décompresser (x64 et ARM64). L'archive `.tar.gz` reste disponible.
+  *Linux: an AppImage, one file to download and run (x64 and ARM64). The `.tar.gz` is still there.*
+- **Téléchargements encore plus légers** : ffmpeg est maintenant réduit au son, la seule chose dont l'application a besoin.
+  *Even smaller downloads: ffmpeg is now built for sound only, which is all the app needs.*
 
 ## ✨ Ce que fait l'application · What it does
 
@@ -47,8 +43,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 xattr -cr "/Applications/transcription.page.app"
 ```
 
-**Linux** — Décompressez puis lancez `./transcription-page` (s'ouvre dans le navigateur). `./installer.sh` l'ajoute au menu des applications.
-*Extract and run ./transcription-page (opens in your browser); ./installer.sh adds a menu entry.*
+**Linux** — AppImage : `chmod +x transcription-page-*.AppImage`, puis lancez-le (s'ouvre dans le navigateur). Sans FUSE, ajoutez `--appimage-extract-and-run`. Archive : décompressez puis lancez `./transcription-page` ; `./installer.sh` l'ajoute au menu.
+*AppImage: make it executable and run it (opens in your browser); without FUSE, add --appimage-extract-and-run. Archive: extract and run ./transcription-page; ./installer.sh adds a menu entry.*
 </details>
 
 <details>

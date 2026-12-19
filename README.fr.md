@@ -23,8 +23,8 @@ Page **[Releases](../../releases/latest)** :
 | Windows 10/11 (64 bits) | `…-windows-x64-setup.exe` (installateur) ou `…-portable.zip` |
 | macOS 11+, puce Apple (M1 et suivantes) | `…-macos-arm64.dmg` |
 | macOS, processeur Intel | `…-macos-x64.dmg` |
-| Linux 64 bits | `…-linux-x64.tar.gz` |
-| Linux ARM 64 bits | `…-linux-arm64.tar.gz` |
+| Linux 64 bits | `…-linux-x64.AppImage` ou `…-linux-x64.tar.gz` |
+| Linux ARM 64 bits | `…-linux-arm64.AppImage` ou `…-linux-arm64.tar.gz` |
 
 Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer.
 
@@ -32,7 +32,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer.
 
 - **Windows** : SmartScreen peut afficher « Windows a protégé votre ordinateur » (application non signée) → *Informations complémentaires* → *Exécuter quand même*.
 - **macOS** : ouvrez le `.dmg`, glissez l'application dans *Applications*. Au premier lancement : clic droit → *Ouvrir* → *Ouvrir*. Si macOS dit que l'application est « endommagée » : `xattr -cr "/Applications/transcription.page.app"` dans le Terminal.
-- **Linux** : décompressez, lancez `./transcription-page` (l'outil s'ouvre dans votre navigateur et s'arrête quand vous fermez l'onglet). `./installer.sh` l'ajoute au menu des applications.
+- **Linux, AppImage** : un seul fichier, rien à décompresser. Rendez-le exécutable (`chmod +x transcription-page-*.AppImage`), puis lancez-le : l'outil s'ouvre dans votre navigateur et s'arrête quand vous fermez l'onglet. Sans FUSE sur votre système, ajoutez `--appimage-extract-and-run`.
+- **Linux, archive** : décompressez, lancez `./transcription-page`. `./installer.sh` l'ajoute au menu des applications.
 
 ### En ligne de commande
 

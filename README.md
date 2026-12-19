@@ -35,8 +35,8 @@
 | Windows 10/11 (64-bit) | `…-windows-x64-setup.exe`, or `…-portable.zip` to run without installing |
 | macOS 11+, Apple Silicon (M1 and later) | `…-macos-arm64.dmg` |
 | macOS, Intel | `…-macos-x64.dmg` |
-| Linux (64-bit) | `…-linux-x64.tar.gz` |
-| Linux (ARM 64-bit) | `…-linux-arm64.tar.gz` |
+| Linux (64-bit) | `…-linux-x64.AppImage`, or `…-linux-x64.tar.gz` |
+| Linux (ARM 64-bit) | `…-linux-arm64.AppImage`, or `…-linux-arm64.tar.gz` |
 
 Or install it from a terminal:
 
@@ -56,7 +56,8 @@ The app is not code-signed yet, so your system will warn you on first launch:
 
 - **Windows**: in the SmartScreen window, choose *More info*, then *Run anyway*.
 - **macOS**: drag the app to *Applications*, then right-click it and choose *Open*. If macOS says the app is damaged, run `xattr -cr "/Applications/transcription.page.app"` in Terminal.
-- **Linux**: extract the archive and run `./transcription-page`. It opens in your browser and stops when you close the tab. `./installer.sh` adds it to your applications menu.
+- **Linux, AppImage**: one file, nothing to extract. Make it executable (`chmod +x transcription-page-*.AppImage`), then run it. It opens in your browser and stops when you close the tab. If your system has no FUSE, add `--appimage-extract-and-run`.
+- **Linux, archive**: extract it and run `./transcription-page`. `./installer.sh` adds it to your applications menu.
 
 ## Optional: a free Groq key
 
