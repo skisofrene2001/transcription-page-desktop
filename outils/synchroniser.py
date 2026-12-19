@@ -26,7 +26,6 @@ WEB = os.path.join(APP, "web")
 SITE_URL = "https://transcription.page"
 REPO_URL = "https://github.com/skisofrene2001/transcription-page-desktop"
 VENDOR = {
-    "three.min.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
     "gsap.min.js": "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js",
 }
 
@@ -133,7 +132,6 @@ def transform(html: str, lang: str) -> str:
     html = re.sub(r'(<a class="don-banner" id="don-banner") href="[^"]*"',
                   rf'\1 href="{SITE_URL}{t["support_path"]}" target="_blank" rel="noopener"', html)
     # Bibliotheques en local (pas de CDN)
-    html = html.replace(VENDOR["three.min.js"], "/js/vendor/three.min.js")
     html = html.replace(VENDOR["gsap.min.js"], "/js/vendor/gsap.min.js")
     # Champ de la cle Groq dans les reglages
     # (juste avant le reglage des sons, qui n'est visible que sur telephone : jamais dedans)

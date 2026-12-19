@@ -1,44 +1,30 @@
 /**
  * three-bg.js
- * Champ d'ondes sonores en 3D (Three.js + shaders).
+ * Champ d'ondes sonores en 3D (WebGL direct, sans bibliothèque).
  * Les lignes respirent au repos, se creusent sous le curseur,
  * prennent la couleur de la plateforme détectée et s'emballent pendant la transcription.
  */
 (function () {
     function init() {
         const canvas = document.getElementById('wave-canvas');
-        if (!window.THREE || !canvas) return;
+        if (!canvas) return;
 
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let renderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
-        } catch (e) { return; }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000, 0);
-
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-        camera.position.set(0, 2.6, 9);
-        camera.lookAt(0, -0.4, 0);
+        const gl = canvas.getContext('webgl', { antialias: true, alpha: true, powerPreference: 'low-power' });
+        if (!gl) return;
 
         const ROWS = 42;
         const PTS = 240;
         const WIDTH = 22;
 
-        const uniforms = {
-            uTime: { value: 0 },
-            uAmp: { value: 0.55 },
-            uEnergy: { value: 0 },
-            uMouse: { value: new THREE.Vector2(0, 0.5) },
-            uMouseStr: { value: 0 },
-            uColA: { value: new THREE.Color('#8C7CFF') },
-            uColB: { value: new THREE.Color('#47D7E6') }
-        };
+        const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
         const vertexShader = `
+            precision highp float;
+            uniform mat4 uProj, uView;
             uniform float uTime, uAmp, uEnergy, uMouseStr;
             uniform vec2 uMouse;
+            attribute vec3 position;
             attribute float aRow;
             varying float vRow;
             varying float vX;
@@ -46,7 +32,7 @@
             void main() {
                 vec3 p = position;
                 float t = uTime;
-                float env = exp(-pow(p.x * 0.17, 2.0));
+                float env = exp(-(p.x * 0.17) * (p.x * 0.17));
                 float voice =
                       sin(p.x * 1.15 + t * 1.10 + aRow * 6.0) * 0.55
                     + sin(p.x * 2.60 - t * 1.70 + aRow * 11.0) * 0.28
@@ -63,10 +49,11 @@
                 vRow = aRow;
                 vX = p.x;
                 vH = y;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+                gl_Position = uProj * uView * vec4(p, 1.0);
             }
         `;
         const fragmentShader = `
+            precision highp float;
             uniform vec3 uColA, uColB;
             uniform float uEnergy;
             varying float vRow;
@@ -82,30 +69,77 @@
             }
         `;
 
-        const material = new THREE.ShaderMaterial({
-            uniforms, vertexShader, fragmentShader,
-            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
-        });
-
-        const group = new THREE.Group();
-        for (let r = 0; r < ROWS; r++) {
+        // Une ligne par rangée : x, y, z, rangée
+        const points = new Float32Array(ROWS * PTS * 4);
+        for (let r = 0, n = 0; r < ROWS; r++) {
             const row = r / (ROWS - 1);
-            const pos = new Float32Array(PTS * 3);
-            const rowAttr = new Float32Array(PTS);
             for (let i = 0; i < PTS; i++) {
-                const x = (i / (PTS - 1) - 0.5) * WIDTH;
-                pos[i * 3] = x;
-                pos[i * 3 + 1] = 0;
-                pos[i * 3 + 2] = -6 + row * 8;
-                rowAttr[i] = row;
+                points[n++] = (i / (PTS - 1) - 0.5) * WIDTH;
+                points[n++] = 0;
+                points[n++] = -6 + row * 8;
+                points[n++] = row;
             }
-            const g = new THREE.BufferGeometry();
-            g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-            g.setAttribute('aRow', new THREE.BufferAttribute(rowAttr, 1));
-            group.add(new THREE.Line(g, material));
         }
-        group.position.y = -1.4;
-        scene.add(group);
+
+        let U = null;
+        function setup() {
+            U = null;
+            const prog = gl.createProgram();
+            [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, fragmentShader]].forEach(([type, src]) => {
+                const sh = gl.createShader(type);
+                gl.shaderSource(sh, src);
+                gl.compileShader(sh);
+                gl.attachShader(prog, sh);
+            });
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+            gl.useProgram(prog);
+            gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+            gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+            [['position', 3, 0], ['aRow', 1, 12]].forEach(([name, size, offset]) => {
+                const a = gl.getAttribLocation(prog, name);
+                gl.enableVertexAttribArray(a);
+                gl.vertexAttribPointer(a, size, gl.FLOAT, false, 16, offset);
+            });
+            gl.disable(gl.DEPTH_TEST);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            gl.clearColor(0, 0, 0, 0);
+            U = {};
+            ['uProj', 'uView', 'uTime', 'uAmp', 'uEnergy', 'uMouse', 'uMouseStr', 'uColA', 'uColB']
+                .forEach((name) => { U[name] = gl.getUniformLocation(prog, name); });
+            return true;
+        }
+        if (!setup()) return;
+
+        // Caméra en (0, 2.6, 9) qui vise (0, -0.4, 0) ; les lignes sont descendues de 1.4 et tournent à peine autour de y
+        const DIST = Math.hypot(3, 9);
+        const SIN = 3 / DIST, COS = 9 / DIST;
+        const proj = new Float32Array(16);
+        const view = new Float32Array(16);
+        const v = { time: 0, amp: 0.55, energy: 0, mx: 0, my: 0.5, mouseStr: 0, rot: 0, a: rgb('#8C7CFF'), b: rgb('#47D7E6') };
+
+        function draw() {
+            if (!U) return;
+            const c = Math.cos(v.rot), s = Math.sin(v.rot), y = -1.4 - 2.6;
+            view.set([
+                c, s * SIN, -s * COS, 0,
+                0, COS, SIN, 0,
+                s, -c * SIN, c * COS, 0,
+                0, y * COS + 9 * SIN, y * SIN - 9 * COS, 1
+            ]);
+            gl.uniformMatrix4fv(U.uProj, false, proj);
+            gl.uniformMatrix4fv(U.uView, false, view);
+            gl.uniform1f(U.uTime, v.time);
+            gl.uniform1f(U.uAmp, v.amp);
+            gl.uniform1f(U.uEnergy, v.energy);
+            gl.uniform2f(U.uMouse, v.mx, v.my);
+            gl.uniform1f(U.uMouseStr, v.mouseStr);
+            gl.uniform3fv(U.uColA, v.a);
+            gl.uniform3fv(U.uColB, v.b);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            for (let r = 0; r < ROWS; r++) gl.drawArrays(gl.LINE_STRIP, r * PTS, PTS);
+        }
 
         // État animé
         const state = { amp: 0.55, energy: 0, speed: 1, mouseStr: 0 };
@@ -119,18 +153,23 @@
             facebook: ['#0866FF', '#47A3FF'],
             unknown: ['#8C7CFF', '#47D7E6']
         };
-        const colA = new THREE.Color(PALETTES.none[0]);
-        const colB = new THREE.Color(PALETTES.none[1]);
+        let colA = rgb(PALETTES.none[0]);
+        let colB = rgb(PALETTES.none[1]);
+        const lerp = (from, to, k) => { for (let i = 0; i < 3; i++) from[i] += (to[i] - from[i]) * k; };
 
         function resize() {
             const w = window.innerWidth, h = window.innerHeight;
-            renderer.setSize(w, h, false);
-            camera.aspect = w / h;
-            camera.fov = w < 700 ? 58 : 42;
-            camera.updateProjectionMatrix();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            const f = 1 / Math.tan((w < 700 ? 58 : 42) * Math.PI / 360), near = 0.1, far = 100;
+            proj.set([f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
         }
         resize();
         window.addEventListener('resize', resize);
+        canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); U = null; });
+        canvas.addEventListener('webglcontextrestored', () => { setup(); resize(); });
 
         window.addEventListener('pointermove', (e) => {
             const nx = e.clientX / window.innerWidth;
@@ -161,30 +200,31 @@
             mouse.y += (mouse.ty - mouse.y) * k * 1.5;
 
             time += dt * state.speed;
-            uniforms.uTime.value = time;
-            uniforms.uAmp.value = state.amp;
-            uniforms.uEnergy.value = state.energy;
-            uniforms.uMouse.value.set(mouse.x, mouse.y);
-            uniforms.uMouseStr.value = state.mouseStr;
-            uniforms.uColA.value.lerp(colA, k * 0.8);
-            uniforms.uColB.value.lerp(colB, k * 0.8);
-
-            group.rotation.y = mouse.x * 0.006;
-            renderer.render(scene, camera);
+            v.time = time;
+            v.amp = state.amp;
+            v.energy = state.energy;
+            v.mx = mouse.x;
+            v.my = mouse.y;
+            v.mouseStr = state.mouseStr;
+            v.rot = mouse.x * 0.006;
+            lerp(v.a, colA, k * 0.8);
+            lerp(v.b, colB, k * 0.8);
+            draw();
         }
 
         if (reduce) {
-            uniforms.uTime.value = 2.0;
-            renderer.render(scene, camera);
+            v.time = 2.0;
             const still = () => {
-                uniforms.uColA.value.copy(colA);
-                uniforms.uColB.value.copy(colB);
-                renderer.render(scene, camera);
+                v.a = colA.slice();
+                v.b = colB.slice();
+                draw();
             };
+            still();
             window.addEventListener('resize', still);
+            canvas.addEventListener('webglcontextrestored', still);
             window.WaveBG = {
                 setMode() {},
-                setPlatform(p) { const pal = PALETTES[p] || PALETTES.none; colA.set(pal[0]); colB.set(pal[1]); still(); },
+                setPlatform(p) { const pal = PALETTES[p] || PALETTES.none; colA = rgb(pal[0]); colB = rgb(pal[1]); still(); },
                 pulse() {}
             };
             return;
@@ -202,8 +242,8 @@
             setMode(m) { Object.assign(target, MODES[m] || MODES.idle); },
             setPlatform(p) {
                 const pal = PALETTES[p] || PALETTES.none;
-                colA.set(pal[0]);
-                colB.set(pal[1]);
+                colA = rgb(pal[0]);
+                colB = rgb(pal[1]);
             },
             pulse() {
                 state.amp = 2.2;
