@@ -157,19 +157,9 @@ jobs:
         if: runner.os == 'Linux'
         run: bash packaging/linux-appimage.sh dist/transcription-page "release/transcription-page-$TP_VERSION-${{ matrix.name }}.AppImage"
 
-      - name: Essai de l'AppImage (ici, puis sur d'autres distributions)
+      - name: Essai de l'AppImage
         if: runner.os == 'Linux'
-        run: |
-          F="$PWD/release/transcription-page-$TP_VERSION-${{ matrix.name }}.AppImage"
-          python tests/application.py "$F" --browser
-          for d in debian:12-slim ubuntu:24.04 fedora:latest opensuse/tumbleweed; do
-            echo "=== $d"
-            docker pull -q "$d"
-            # sans FUSE dans un conteneur : l'AppImage se décompresse dans un dossier temporaire
-            BROWSER=true python tests/application.py docker run --rm --name essai --network host -e TP_PORT -e TP_BROWSER \
-              -e BROWSER -e APPIMAGE_EXTRACT_AND_RUN=1 -v "$F:/app.AppImage:ro" "$d" /app.AppImage --browser
-            docker rm -f essai >/dev/null 2>&1 || true
-          done
+        run: python tests/application.py "$PWD/release/transcription-page-$TP_VERSION-${{ matrix.name }}.AppImage" --browser
 
       - name: Paquet Linux (.tar.gz)
         if: runner.os == 'Linux'
@@ -185,9 +175,35 @@ jobs:
           name: transcription-page-${{ matrix.name }}
           path: release/*
 
+  distributions:
+    # Le même AppImage sur d'autres distributions, en conteneur
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12-slim", "ubuntu:24.04", "fedora:latest", "opensuse/tumbleweed"]
+        name: [linux-x64, linux-arm64]
+    runs-on: ${{ matrix.name == 'linux-x64' && 'ubuntu-22.04' || 'ubuntu-22.04-arm' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: transcription-page-${{ matrix.name }}
+          path: release
+      - name: Démarrage et transcription locale
+        run: |
+          chmod +x release/*.AppImage && mkdir essai
+          docker pull -q "${{ matrix.image }}"
+          # pas de FUSE dans un conteneur : l'AppImage se décompresse dans un dossier temporaire
+          TMPDIR="$PWD/essai" BROWSER=true python3 tests/application.py \
+            docker run --rm --network host -e TP_PORT -e TP_BROWSER -e BROWSER -e XDG_CONFIG_HOME -e APPIMAGE_EXTRACT_AND_RUN=1 \
+            -v "$PWD/essai:$PWD/essai" -v "$(ls "$PWD"/release/*.AppImage):/app.AppImage:ro" "${{ matrix.image }}" /app.AppImage --browser
+
   publish:
     # Une seule publication, avec les notes de packaging/release-notes.md, une fois tous les systemes construits
-    needs: [build, interface]
+    needs: [build, interface, distributions]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

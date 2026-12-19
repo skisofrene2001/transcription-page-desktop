@@ -67,6 +67,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as reglages:
         texte = etat["result"]["transcript"].lower()
         assert "lecture" in texte and "group" in texte, texte
         print("ok      transcription locale :", texte)
+    except BaseException:
+        for d, _, noms in os.walk(reglages):
+            if "app.log" in noms:
+                with open(os.path.join(d, "app.log"), encoding="utf-8", errors="replace") as f:
+                    print("--- journal de l'application\n" + f.read()[-4000:], flush=True)
+        raise
     finally:
         app.kill()
         app.wait()
