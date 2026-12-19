@@ -77,7 +77,6 @@ jobs:
       - name: ffmpeg et deno
         run: |
           python outils/preparer_binaires.py
-          if [ "$RUNNER_OS" = "Linux" ]; then ls -l bin/ffmpeg; strip bin/ffmpeg; ls -l bin/ffmpeg; fi   # symboles de débogage
           bin/ffmpeg* -hide_banner -encoders | grep -q libopus
           bin/deno* --version
 
