@@ -29,3 +29,16 @@ def rendre_bibliotheques() -> None:
         os.environ.pop("LD_LIBRARY_PATH", None)
         if avant:
             os.environ["LD_LIBRARY_PATH"] = avant
+
+
+def certificats() -> None:
+    """Linux minimal sans certificats racine : ceux fournis avec l'application (certifi), pour les telechargements."""
+    if not (getattr(sys, "frozen", False) and sys.platform.startswith("linux")):
+        return
+    import ssl
+    lieux = ssl.get_default_verify_paths()      # None si l'emplacement n'existe pas
+    if lieux.cafile or (lieux.capath and os.listdir(lieux.capath)):
+        return
+    import certifi
+    os.environ["SSL_CERT_FILE"] = certifi.where()
+    print("[i] Aucun certificat racine sur ce systeme : certificats de l'application utilises.")

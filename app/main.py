@@ -144,6 +144,7 @@ def main():
     setup_output()
     paths.expose_binaries()
     paths.rendre_bibliotheques()
+    paths.certificats()
     port = int(os.environ.get("TP_PORT") or 47821)
     os.environ["TP_PORT"] = str(port)
     url = f"http://127.0.0.1:{port}/"
