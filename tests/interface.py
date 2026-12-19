@@ -95,6 +95,7 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
     cle.fill("gsk_essai")
     assert cle.input_value() == "gsk_essai", "champ de clé non modifiable"
     assert pg.locator("#groq-key-save").is_visible(), "bouton Enregistrer invisible"
+    assert pg.locator("#model-hint").is_visible(), "aide du modèle invisible"
     # Le réglage du modèle parle de la clé Groq (sans clé, c'est lui qui fait tout le travail)
     assert "Groq" in pg.locator('[data-i18n="set.model"]').inner_text(), "libellé du modèle trompeur"
     # Nouvelle version annoncée dans le pied de page

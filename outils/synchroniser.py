@@ -36,7 +36,7 @@ TXT = {
         "site": "Site web", "support": "Soutenir le projet", "support_path": "/soutenir/",
         "star": "Code source sur GitHub", "file": "Ouvrir des fichiers",
         "q_now": "Fichier {i} sur {n} : {name}", "q_stop": "Arrêter après ce fichier", "q_stopped": "La suite est annulée.",
-        "q_end": "Fichiers transcrits : {ok} sur {n}. Retrouvez-les dans l’historique.", "q_fail": "Échec : {names}", "model": "Modèle sur cet ordinateur (utilisé sans clé Groq)", "detect": "Collez un lien ou déposez un fichier audio ou vidéo", "update": "Version {v} disponible : télécharger",
+        "q_end": "Fichiers transcrits : {ok} sur {n}. Retrouvez-les dans l’historique.", "q_fail": "Échec : {names}", "model": "Modèle sur cet ordinateur (utilisé sans clé Groq)", "model_hint": "« Précise » fait le moins d’erreurs en français et en arabe, mais va environ 3 fois moins vite que « Équilibrée ». Téléchargée une seule fois (490 Mo).", "detect": "Collez un lien ou déposez un fichier audio ou vidéo", "update": "Version {v} disponible : télécharger",
         "key": "Clé Groq (gratuite, facultative)",
         "key_hint": "Rapide et précise, active la darija, la traduction et l’onglet IA. Sans clé : Whisper sur cet ordinateur.",
         "key_get": "Obtenir une clé", "key_save": "Enregistrer",
@@ -48,7 +48,7 @@ TXT = {
         "site": "Website", "support": "Support the project", "support_path": "/en/support/",
         "star": "Source code on GitHub", "file": "Open files",
         "q_now": "File {i} of {n}: {name}", "q_stop": "Stop after this file", "q_stopped": "The remaining files are cancelled.",
-        "q_end": "Files transcribed: {ok} of {n}. You can find them in the history.", "q_fail": "Failed: {names}", "model": "Model on this computer (used without a Groq key)", "detect": "Paste a link or drop an audio or video file", "update": "Version {v} is available: download",
+        "q_end": "Files transcribed: {ok} of {n}. You can find them in the history.", "q_fail": "Failed: {names}", "model": "Model on this computer (used without a Groq key)", "model_hint": "“Accurate” makes the fewest errors in French and Arabic, but runs about 3 times slower than “Balanced”. Downloaded once (490 MB).", "detect": "Paste a link or drop an audio or video file", "update": "Version {v} is available: download",
         "key": "Groq key (free, optional)",
         "key_hint": "Fast and accurate; enables Darija, translation and the AI tab. Without a key: Whisper on this computer.",
         "key_get": "Get a key", "key_save": "Save",
@@ -60,7 +60,7 @@ TXT = {
         "site": "الموقع", "support": "ادعم المشروع", "support_path": "/ar/support/",
         "star": "الشيفرة المصدرية على GitHub", "file": "فتح ملفات",
         "q_now": "الملف {i} من {n}: {name}", "q_stop": "التوقف بعد هذا الملف", "q_stopped": "أُلغيت بقية الملفات.",
-        "q_end": "الملفات المفرَّغة: {ok} من {n}. تجدها في السجل.", "q_fail": "تعذّر تفريغ: {names}", "model": "النموذج على هذا الحاسوب (يُستخدم من دون مفتاح Groq)", "detect": "الصق رابطًا أو أفلت ملفًا صوتيًا أو فيديو", "update": "الإصدار {v} متوفر: تنزيل",
+        "q_end": "الملفات المفرَّغة: {ok} من {n}. تجدها في السجل.", "q_fail": "تعذّر تفريغ: {names}", "model": "النموذج على هذا الحاسوب (يُستخدم من دون مفتاح Groq)", "model_hint": "«دقيقة» هي الأقل أخطاءً بالعربية والفرنسية، لكنها أبطأ من «متوازنة» بنحو 3 مرات. تُنزَّل مرة واحدة (490 ميغابايت).", "detect": "الصق رابطًا أو أفلت ملفًا صوتيًا أو فيديو", "update": "الإصدار {v} متوفر: تنزيل",
         "key": "مفتاح Groq (مجاني، اختياري)",
         "key_hint": "سريع ودقيق، ويفعّل الدارجة والترجمة وأدوات الذكاء الاصطناعي. بدون مفتاح: Whisper على هذا الحاسوب.",
         "key_get": "احصل على مفتاح", "key_save": "حفظ",
@@ -166,6 +166,11 @@ def transform(html: str, lang: str) -> str:
     html, n = re.subn(r'(data-i18n="set\.model">)[^<]*', lambda m: m.group(1) + esc(t["model"]), html)
     if n != 1:
         raise SystemExit("[!] Reglage du modele introuvable dans la page")
+    html, n = re.subn(r'<select id="select-model">(.*?)</select>', lambda m:
+                      f'<select id="select-model" aria-describedby="model-hint">{m.group(1)}</select>'
+                      f'<small class="desktop-key-hint" id="model-hint">{esc(t["model_hint"])}</small>', html, flags=re.S)
+    if n != 1:
+        raise SystemExit("[!] Liste des modeles introuvable dans la page")
     # Script et styles propres a l'application
     html = html.replace("</head>", '    <link rel="stylesheet" href="/desktop.css">\n</head>', 1)
     html = html.replace("</body>", '    <script src="/desktop.js" defer></script>\n</body>', 1)

@@ -163,11 +163,11 @@
                             </label>
                             <label class="field">
                                 <span class="field-label" data-i18n="set.model">Model on this computer (used without a Groq key)</span>
-                                <select id="select-model">
+                                <select id="select-model" aria-describedby="model-hint">
                                     <option value="tiny" data-i18n="model.tiny">Fast</option>
                                     <option value="base" selected data-i18n="model.base">Balanced</option>
                                     <option value="small" data-i18n="model.small">Accurate</option>
-                                </select>
+                                </select><small class="desktop-key-hint" id="model-hint">“Accurate” makes the fewest errors in French and Arabic, but runs about 3 times slower than “Balanced”. Downloaded once (490 MB).</small>
                             </label>
                             <div class="field desktop-key" id="desktop-key"
                                  data-saved="Key saved on this computer." data-removed="Key removed." data-bad="Groq rejected this key.">

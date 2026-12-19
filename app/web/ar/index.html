@@ -163,11 +163,11 @@
                             </label>
                             <label class="field">
                                 <span class="field-label" data-i18n="set.model">النموذج على هذا الحاسوب (يُستخدم من دون مفتاح Groq)</span>
-                                <select id="select-model">
+                                <select id="select-model" aria-describedby="model-hint">
                                     <option value="tiny" data-i18n="model.tiny">سريعة</option>
                                     <option value="base" selected data-i18n="model.base">متوازنة</option>
                                     <option value="small" data-i18n="model.small">دقيقة</option>
-                                </select>
+                                </select><small class="desktop-key-hint" id="model-hint">«دقيقة» هي الأقل أخطاءً بالعربية والفرنسية، لكنها أبطأ من «متوازنة» بنحو 3 مرات. تُنزَّل مرة واحدة (490 ميغابايت).</small>
                             </label>
                             <div class="field desktop-key" id="desktop-key"
                                  data-saved="تم حفظ المفتاح على هذا الحاسوب." data-removed="تم حذف المفتاح." data-bad="رفضت Groq هذا المفتاح.">

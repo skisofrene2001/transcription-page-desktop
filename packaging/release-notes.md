@@ -22,6 +22,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
   *Linux: an AppImage, one file to download and run (x64 and ARM64). The `.tar.gz` is still there.*
 - **Téléchargements encore plus légers** : ffmpeg est maintenant réduit au son, la seule chose dont l'application a besoin.
   *Even smaller downloads: ffmpeg is now built for sound only, which is all the app needs.*
+- **Choix du modèle expliqué** dans les réglages : précision, vitesse et poids.
+  *The model setting now explains accuracy, speed and size.*
 
 ## ✨ Ce que fait l'application · What it does
 

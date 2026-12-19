@@ -163,11 +163,11 @@
                             </label>
                             <label class="field">
                                 <span class="field-label" data-i18n="set.model">Modèle sur cet ordinateur (utilisé sans clé Groq)</span>
-                                <select id="select-model">
+                                <select id="select-model" aria-describedby="model-hint">
                                     <option value="tiny" data-i18n="model.tiny">Rapide</option>
                                     <option value="base" selected data-i18n="model.base">Équilibrée</option>
                                     <option value="small" data-i18n="model.small">Précise</option>
-                                </select>
+                                </select><small class="desktop-key-hint" id="model-hint">« Précise » fait le moins d’erreurs en français et en arabe, mais va environ 3 fois moins vite que « Équilibrée ». Téléchargée une seule fois (490 Mo).</small>
                             </label>
                             <div class="field desktop-key" id="desktop-key"
                                  data-saved="Clé enregistrée sur cet ordinateur." data-removed="Clé supprimée." data-bad="Clé refusée par Groq.">
