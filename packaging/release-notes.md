@@ -26,6 +26,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
   *The model setting now explains accuracy, speed and size.*
 - **Messages d'erreur plus clairs** : vidéo réservée aux adultes, publication sans vidéo, plateforme qui ne répond pas ; une connexion expirée est réessayée.
   *Clearer errors: age-restricted video, post without a video, platform not answering; timed-out connections are retried.*
+- **Vidéos YouTube doublées** : le texte est dans la langue d'origine, même quand seul le doublage a des sous-titres.
+  *Dubbed YouTube videos: the text is in the original language, even when only the dub has captions.*
 
 ## ✨ Ce que fait l'application · What it does
 
