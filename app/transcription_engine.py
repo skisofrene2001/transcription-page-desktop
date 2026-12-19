@@ -843,6 +843,21 @@ def transcribe_youtube(video_id: str, language: str = 'auto', allow_translation:
                                    on_progress=on_progress, duration=duration, info=info, raw_info=raw_info)
 
 
+def sans_silence_final(audio, rate: int = 16000, seuil: float = 0.002, mini: float = 2.0):
+    """Retire un silence (sous -54 dB) d'au moins `mini` secondes a la fin du son : Whisper
+    local y invente des phrases, differentes a chaque essai (mesure du 2026-12-19 : 7 s de silence,
+    modele base, 4 a 22 % d'erreurs). Garde 0,3 s."""
+    fin = len(audio)
+    while fin > 0:
+        debut = max(0, fin - rate)
+        fort = abs(audio[debut:fin]) > seuil
+        if fort.any():
+            dernier = debut + len(fort) - int(fort[::-1].argmax())
+            return audio if len(audio) - dernier < mini * rate else audio[:dernier + int(0.3 * rate)]
+        fin = debut
+    return audio[:0]
+
+
 def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'base',
                            translate: bool = False, on_progress=None,
                            duration: float = 0, info: Optional[dict] = None,
@@ -934,6 +949,9 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
             except Exception as exc:
                 print(f"[groq] echec, repli sur Whisper local : {exc}", file=sys.stderr, flush=True)
         if raw_segments is None:
+            audio_array = sans_silence_final(audio_array)
+            if len(audio_array) == 0:
+                return "", []
             model = get_whisper_model(model_name)
             local_segments, local_info = model.transcribe(
                 audio_array,
