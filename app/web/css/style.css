@@ -1318,6 +1318,13 @@ body.page-static { background: radial-gradient(1000px 600px at 50% -10%, #1A2263
 .guide .faq-item { border-bottom-color: var(--paper-2); }
 .guide .faq-item summary, .guide .faq-item summary:hover { color: var(--ink); }
 .guide-more a { color: var(--ink); text-underline-offset: 3px; }
+.guide-list { margin: 34px 0 0; padding: 0; list-style: none; }
+.guide-list li { padding: 22px 0; border-top: 1px solid var(--paper-2); }
+.guide-list h2 { margin: 0 0 6px; text-wrap: balance; }
+.guide-list p { margin: 0; color: var(--ink-2); }
+.guide-list a { color: var(--ink); text-underline-offset: 4px; text-decoration-color: var(--ink-3); }
+.guide-list a:hover { text-decoration-color: currentColor; }
+.guide-list a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
 
 /* =====================================================================
    Bandeau cookies
