@@ -139,8 +139,12 @@ jobs:
           mkdir -p release dmg
           cp -R "dist/transcription.page.app" dmg/
           ln -s /Applications dmg/Applications
-          hdiutil create -volname "transcription.page" -srcfolder dmg -ov -format ULMO \
-            "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg"
+          for i in 1 2 3 4 5; do      # « Resource busy » : panne passagère des Mac de GitHub
+            hdiutil create -volname "transcription.page" -srcfolder dmg -ov -format ULMO \
+              "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg" && break
+            [ $i -lt 5 ] && sleep 10 || exit 1
+          done
+          hdiutil verify "release/transcription-page-$TP_VERSION-${{ matrix.name }}.dmg"
 
       - name: Paquet Linux (.tar.gz)
         if: runner.os == 'Linux'
