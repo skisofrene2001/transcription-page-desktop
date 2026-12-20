@@ -148,6 +148,11 @@ def map_error(e: Exception, platform: str) -> dict:
     # Seulement yt-dlp : un délai dépassé chez Groq ou au téléchargement du modèle ne vient pas de la plateforme
     if type(e).__name__ == "DownloadError" and ("timed out" in low or "connection reset" in low):
         return _err(502, "platform_timeout", "La plateforme n'a pas répondu à temps.")
+    # Après les reprises de _telecharger : lien TikTok court renvoyé vers l'accueil, ou fichier refusé par la plateforme
+    if type(e).__name__ == "DownloadError" and "unsupported url: https://www.tiktok.com/?" in low:
+        return _err(404, "unavailable", "Vidéo privée, supprimée ou introuvable.")
+    if type(e).__name__ == "DownloadError" and "http error 403" in low:
+        return _err(502, "blocked", "La plateforme bloque temporairement l'accès à cette vidéo.")
     if "empty media response" in low or "inappropriate" in low:
         return _err(404, "unavailable", "Vidéo privée, supprimée ou introuvable.")
     if any(k in low for k in ("sign in", "not a bot", "429", "too many requests", "login required", "rate-limit")):
