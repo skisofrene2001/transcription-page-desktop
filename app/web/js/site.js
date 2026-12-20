@@ -16,7 +16,7 @@
     if (location.pathname === '/' && saved && saved !== lang) {
         const alt = document.querySelector(`link[rel="alternate"][hreflang="${saved}"]`);
         const fromSite = document.referrer && document.referrer.indexOf(location.origin) === 0;
-        if (alt && !fromSite) { location.replace(new URL(alt.href).pathname); return; }
+        if (alt && !fromSite) { window.TP_REDIRECTION = true; location.replace(new URL(alt.href).pathname); return; }
     }
 
     function init() {

@@ -36,6 +36,45 @@
         return new ApiError(d.code || `http_${res.status}`, d.message || `HTTP ${res.status}`, res.status);
     }
 
+    // Vidéo partagée depuis une autre application (rangée par analytics.js) : le champ est rempli, mais rien ne
+    // part sans un geste du visiteur (sinon un simple lien vers le site pourrait dépenser le quota).
+    function receiveShared() {
+        if (window.TP_REDIRECTION) return;      // la page de sa langue s'en chargera
+        let link = null;
+        try { link = sessionStorage.getItem('tp_partage'); sessionStorage.removeItem('tp_partage'); } catch (e) { /* ignore */ }
+        if (!link) return;
+        const input = $('#url-input');
+        input.value = link;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        track('share_received', { platform: parsePlatform(link) });
+    }
+
+    // Android : installer le site permet de lui partager une vidéo. Le bouton n'apparaît que si Chrome le propose.
+    let installEvent = null;
+    function syncInstall() {
+        const b = $('#btn-install');
+        if (b) b.hidden = !installEvent;
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+        if (!/Android/i.test(navigator.userAgent)) return;
+        e.preventDefault();
+        installEvent = e;
+        syncInstall();
+    });
+    window.addEventListener('appinstalled', () => { installEvent = null; syncInstall(); track('app_installed'); });
+    function bindInstall() {
+        const b = $('#btn-install');
+        if (!b) return;
+        b.addEventListener('click', async () => {
+            const ev = installEvent;
+            if (!ev) return;
+            installEvent = null;                // Chrome n'accepte qu'un seul appel par événement
+            syncInstall();
+            try { await ev.prompt(); } catch (e) { /* refusé */ }
+        });
+        syncInstall();
+    }
+
     // Partage de l'outil, sous le résultat. Rien de ce que le visiteur a transcrit n'est envoyé.
     function bindShare() {
         const row = $('#share-row');
@@ -1589,6 +1628,7 @@
 
         // Nouvelle transcription
         bindShare();
+        bindInstall();
         $('#btn-new').addEventListener('click', () => {
             fx('click');
             const input = $('#url-input');
@@ -2096,6 +2136,7 @@
         bindAi();
         bindMisc();
         intro();
+        receiveShared();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
