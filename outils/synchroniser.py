@@ -194,6 +194,19 @@ def main():
     shutil.copytree(os.path.join(out, "img"), os.path.join(WEB, "img"),
                     ignore=shutil.ignore_patterns("usecases", "app", "partage", "og-*.png", "icon-maskable-*.png"))
     os.remove(os.path.join(WEB, "js", "analytics.js"))
+    # Mot personnel du createur aux visiteurs du site : rien a faire dans l'application ni dans le depot public
+    filet = "    // " + "=" * 69 + "\n"
+    for rel, debut, fin in (("js/app.js", filet + "    // Mot du créateur du site", filet + "    // Démarrage"),
+                            ("css/style.css", "/* Mot du créateur du site", "/* Sous le résultat : lien vers le code source */")):
+        path = os.path.join(WEB, *rel.split("/"))
+        with open(path, encoding="utf-8") as f:
+            texte = f.read()
+        texte = cut(texte, debut, fin, fin)
+        texte = re.sub(r"^.*\b(?:check|show)OwnerNote\(\);.*\n", "", texte, flags=re.M)
+        if re.search(r"owner-?note|facebook\.com/salah", texte, re.I):
+            raise SystemExit(f"[!] Reste du mot du createur dans {rel}")
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(texte)
     # Aide sous le champ : l'application accepte aussi un fichier (dictionnaire dans l'ordre fr, en, ar)
     path = os.path.join(WEB, "js", "i18n-dict.js")
     with open(path, encoding="utf-8") as f:
