@@ -947,48 +947,91 @@ def sans_silence_final(audio, rate: int = 16000, seuil: float = 0.002, mini: flo
     return audio[:0]
 
 
-class _DebitFaible(Exception):
-    """Telechargement bride : args[0] = debit en Ko/s."""
+MORCEAU = 1 << 20            # 1 Mo
+DEBIT_FAIBLE = 300 * 1024    # octets/s, par connexion
 
 
-def _surveiller_debit(apres: float = 10, debit_min: int = 300, reste_min: float = 40):
-    """Crochet yt-dlp : apres `apres` secondes, abandonne si le debit est faible ET qu'il reste plus de `reste_min` secondes."""
-    depart = []
+def _telecharger_morceaux(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, info: Optional[dict] = None) -> bool:
+    """YouTube : le son par morceaux, 4 a la fois. Mesure du 2026-12-20 (lancement/mesures/debit-youtube.py) : YouTube bride au
+    hasard certaines CONNEXIONS, pas l'adresse (au meme moment, 860 Ko/s sur l'une, 110 sur l'autre ; 329 s pour 11 min de video).
+    Une connexion lente est donc rouverte la ou elle s'est arretee, trois fois au plus par morceau.
+    Renvoie False, dossier vide, si ce n'est pas possible : le telechargement classique prend la suite."""
+    import requests
+    from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            choix = ydl.extract_info(url, download=False) or {}
+    except yt_dlp.utils.DownloadError as exc:
+        if 'HTTP Error 403' in str(exc) or 'timed out' in str(exc):
+            return False
+        raise                                    # video privee, robot... : insister n'y changerait rien
+    taille, adresse = int(choix.get('filesize') or 0), choix.get('url')
+    if not adresse or choix.get('protocol') != 'https' or not 0 < taille <= ydl_opts.get('max_filesize', taille):
+        return False
+    chemin = os.path.join(dossier, f"video_audio.{choix.get('ext') or 'webm'}")
+    arret, reprises = _threading.Event(), []
 
-    def crochet(d):
-        fait, total = d.get('downloaded_bytes') or 0, d.get('total_bytes') or d.get('total_bytes_estimate') or 0
-        if d.get('status') != 'downloading' or not total:
-            return
-        if not depart:
-            depart.extend((time.time(), fait))
-            return
-        ecoule = time.time() - depart[0]
-        if ecoule < apres:
-            return
-        debit = max(fait - depart[1], 1) / ecoule
-        if debit < debit_min * 1024 and (total - fait) / debit > reste_min:
-            raise _DebitFaible(round(debit / 1024))
-    return crochet
+    def morceau(debut: int) -> None:
+        fin, essai = min(debut + MORCEAU, taille), 0
+        with open(chemin, 'r+b') as f:
+            f.seek(debut)
+            while debut < fin:
+                t, lu = time.time(), 0
+                with requests.get(adresse, headers={**(choix.get('http_headers') or {}), 'Range': f'bytes={debut}-{fin - 1}'},
+                                  stream=True, timeout=20) as rep:
+                    if rep.status_code != 206:
+                        raise OSError(f"HTTP {rep.status_code}")
+                    for bloc in rep.iter_content(16384):
+                        if arret.is_set():
+                            return
+                        bloc = bloc[:fin - debut]
+                        f.write(bloc)
+                        debut += len(bloc)
+                        lu += len(bloc)
+                        passe = time.time() - t
+                        if essai < 3 and passe > 2.5 and lu / passe < DEBIT_FAIBLE and fin - debut > 65536:
+                            break
+                if debut < fin:
+                    essai += 1
+                    reprises.append(1)
+                    if essai > 6:
+                        raise OSError("connexion coupee trop souvent")
+
+    with open(chemin, 'wb') as f:
+        f.truncate(taille)
+    piscine = ThreadPoolExecutor(max_workers=4, thread_name_prefix='morceaux')
+    try:
+        taches = [piscine.submit(morceau, d) for d in range(0, taille, MORCEAU)]
+        while True:
+            finies, reste = wait(taches, timeout=1, return_when=FIRST_EXCEPTION)
+            for x in finies:
+                x.result()
+            if not reste:
+                break
+            signe()                              # peut lever une exception pour annuler
+    except (OSError, requests.RequestException) as exc:
+        print(f"[i] Telechargement par morceaux abandonne ({type(exc).__name__} {str(exc)[:60]}) : methode classique")
+        arret.set()
+        piscine.shutdown(wait=True, cancel_futures=True)
+        os.remove(chemin)
+        return False
+    finally:
+        arret.set()
+        piscine.shutdown(wait=True, cancel_futures=True)
+    if info is not None:
+        info['reprises'] = len(reprises)
+    return True
 
 
-def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, essais: int = 4, info: Optional[dict] = None) -> None:
+def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, essais: int = 4) -> None:
     """Telecharge le son. YouTube refuse parfois le fichier (403) puis l'accepte aussitot : mesure du 2026-12-19,
     3 videos sur 9 refusees au premier essai, toutes passees en 3 essais au plus. Les autres erreurs ne sont pas reessayees.
-    YouTube bride aussi parfois une adresse (329 s pour 11 min de video le 2026-12-20, au lieu de 5 a 10 s) : une seule fois,
-    on abandonne cette adresse et on en redemande une autre ; info['relance'] garde le debit constate (Ko/s).
     signe : appele avant chaque nouvel essai (peut lever une exception pour annuler)."""
-    surveille = True
     for essai in range(1, essais + 1):
-        opts = {**ydl_opts, 'progress_hooks': [_surveiller_debit()]} if surveille and essai < essais else ydl_opts
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydl.download([url])
             return
-        except _DebitFaible as exc:
-            surveille = False
-            print(f"[i] Debit faible ({exc.args[0]} Ko/s) : nouvelle adresse demandee")
-            if info is not None:
-                info['relance'] = exc.args[0]
         except yt_dlp.utils.DownloadError as exc:
             # TikTok renvoie parfois un lien court vers sa page d'accueil, puis vers la video a l'essai suivant
             # (Facebook : connexion sans reponse, vu 5 fois dans le journal)
@@ -1057,8 +1100,11 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
                 ydl_opts.update(OPTS_TIKTOK)
             else:
                 refaire = True
+            if detect_platform(url)['platform'] == 'youtube' and _telecharger_morceaux(
+                    url, ydl_opts, temp_dir, lambda: report('download'), info):
+                refaire = False
             if refaire:
-                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'), info=info)
+                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
 
         downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)
@@ -1237,7 +1283,7 @@ def transcribe_video_universal(url: str, language: str = 'fr', translate: bool =
             'processing_time_seconds': processing_time,
             'method': info.get('method'),
         },
-        '_measure': {k: info.get(k) for k in ('method', 'download_s', 'whisper_s', 'audio_s', 'model', 'relance')},
+        '_measure': {k: info.get(k) for k in ('method', 'download_s', 'whisper_s', 'audio_s', 'model', 'reprises')},
         # Chrono de chaque etape (secondes) et appels Groq, notes dans les statistiques
         '_steps': {'analyse': analyse_s, 'download': info.get('download_s'), 'transcribe': info.get('whisper_s'),
                    'subtitles': round(t_format - t0 - analyse_s, 1) if info.get('method') == 'subtitles' else None,

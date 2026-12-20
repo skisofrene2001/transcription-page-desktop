@@ -24,8 +24,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
   *Flashcards made from the video, with a file to import into Anki (free Groq key).*
 - **Résumer, traduire, quiz** : trois boutons sous le texte. Sans clé Groq, le message dit maintenant ce qu'il manque.
   *Summarize, translate, quiz: three buttons under the text. Without a Groq key, the message now says what is missing.*
-- **Téléchargements YouTube trop lents** : si YouTube bride le débit, l'application redemande une autre adresse, une seule fois.
-  *Slow YouTube downloads: if YouTube throttles the speed, the app asks for a new address, once.*
+- **YouTube, téléchargement plus régulier** : le son arrive par morceaux, et une connexion bridée est rouverte au lieu de tout ralentir.
+  *Steadier YouTube downloads: the audio comes in pieces, and a throttled connection is reopened instead of slowing everything down.*
 - **Windows, mise à jour plus propre** : les fichiers des anciennes versions sont maintenant effacés (144 Mo restaient sur le disque après un passage de la 1.1.1 à la 1.3.0).
   *Windows, cleaner updates: files from older versions are now removed (144 MB were left behind when going from 1.1.1 to 1.3.0).*
 - **Windows, application ouverte** : une mise à jour silencieuse la ferme au lieu d'échouer. Attendez la fin d'une transcription en cours avant de mettre à jour.
