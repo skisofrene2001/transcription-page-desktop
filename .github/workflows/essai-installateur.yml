@@ -1,0 +1,24 @@
+name: Essai temporaire de l'installateur
+on:
+  push:
+    branches: [installateur]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          gh release download v1.1.1 -p '*setup.exe' -D vieux
+          gh release download v1.3.0 -p '*windows*' -D neuf
+          Expand-Archive (Get-Item neuf/*portable.zip).FullName attendu
+          ./tests/installateur.ps1 (Get-Item neuf/*setup.exe).FullName (Get-Item vieux/*setup.exe).FullName attendu
