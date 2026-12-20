@@ -22,6 +22,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
   *Windows, cleaner updates: files from older versions are now removed (144 MB were left behind when going from 1.1.1 to 1.3.0).*
 - **Windows, application ouverte** : une mise à jour silencieuse la ferme au lieu d'échouer. Attendez la fin d'une transcription en cours avant de mettre à jour.
   *Windows, app still open: a silent update now closes it instead of failing. Let a running transcription finish before you update.*
+- **Messages d'erreur plus justes** : vidéo refusée par la plateforme, ou lien TikTok qui ne mène plus à une vidéo, au lieu de « vérifiez le lien ».
+  *Clearer errors: video refused by the platform, or a TikTok link that no longer leads to a video, instead of "check the link".*
 
 ## ✨ Ce que fait l'application · What it does
 
