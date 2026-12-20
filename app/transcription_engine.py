@@ -947,15 +947,48 @@ def sans_silence_final(audio, rate: int = 16000, seuil: float = 0.002, mini: flo
     return audio[:0]
 
 
-def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, essais: int = 4) -> None:
+class _DebitFaible(Exception):
+    """Telechargement bride : args[0] = debit en Ko/s."""
+
+
+def _surveiller_debit(apres: float = 10, debit_min: int = 300, reste_min: float = 40):
+    """Crochet yt-dlp : apres `apres` secondes, abandonne si le debit est faible ET qu'il reste plus de `reste_min` secondes."""
+    depart = []
+
+    def crochet(d):
+        fait, total = d.get('downloaded_bytes') or 0, d.get('total_bytes') or d.get('total_bytes_estimate') or 0
+        if d.get('status') != 'downloading' or not total:
+            return
+        if not depart:
+            depart.extend((time.time(), fait))
+            return
+        ecoule = time.time() - depart[0]
+        if ecoule < apres:
+            return
+        debit = max(fait - depart[1], 1) / ecoule
+        if debit < debit_min * 1024 and (total - fait) / debit > reste_min:
+            raise _DebitFaible(round(debit / 1024))
+    return crochet
+
+
+def _telecharger(url: str, ydl_opts: dict, dossier: str, signe=lambda: None, essais: int = 4, info: Optional[dict] = None) -> None:
     """Telecharge le son. YouTube refuse parfois le fichier (403) puis l'accepte aussitot : mesure du 2026-12-19,
     3 videos sur 9 refusees au premier essai, toutes passees en 3 essais au plus. Les autres erreurs ne sont pas reessayees.
+    YouTube bride aussi parfois une adresse (329 s pour 11 min de video le 2026-12-20, au lieu de 5 a 10 s) : une seule fois,
+    on abandonne cette adresse et on en redemande une autre ; info['relance'] garde le debit constate (Ko/s).
     signe : appele avant chaque nouvel essai (peut lever une exception pour annuler)."""
+    surveille = True
     for essai in range(1, essais + 1):
+        opts = {**ydl_opts, 'progress_hooks': [_surveiller_debit()]} if surveille and essai < essais else ydl_opts
         try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            with yt_dlp.YoutubeDL(opts) as ydl:
                 ydl.download([url])
             return
+        except _DebitFaible as exc:
+            surveille = False
+            print(f"[i] Debit faible ({exc.args[0]} Ko/s) : nouvelle adresse demandee")
+            if info is not None:
+                info['relance'] = exc.args[0]
         except yt_dlp.utils.DownloadError as exc:
             # TikTok renvoie parfois un lien court vers sa page d'accueil, puis vers la video a l'essai suivant
             # (Facebook : connexion sans reponse, vu 5 fois dans le journal)
@@ -1025,7 +1058,7 @@ def transcribe_with_whisper(url: str, language: str = 'fr', model_name: str = 'b
             else:
                 refaire = True
             if refaire:
-                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'))
+                _telecharger(url, ydl_opts, temp_dir, lambda: report('download'), info=info)
 
         downloaded = [local_file] if local_file else [
             os.path.join(temp_dir, f)
@@ -1204,7 +1237,7 @@ def transcribe_video_universal(url: str, language: str = 'fr', translate: bool =
             'processing_time_seconds': processing_time,
             'method': info.get('method'),
         },
-        '_measure': {k: info.get(k) for k in ('method', 'download_s', 'whisper_s', 'audio_s', 'model')},
+        '_measure': {k: info.get(k) for k in ('method', 'download_s', 'whisper_s', 'audio_s', 'model', 'relance')},
         # Chrono de chaque etape (secondes) et appels Groq, notes dans les statistiques
         '_steps': {'analyse': analyse_s, 'download': info.get('download_s'), 'transcribe': info.get('whisper_s'),
                    'subtitles': round(t_format - t0 - analyse_s, 1) if info.get('method') == 'subtitles' else None,

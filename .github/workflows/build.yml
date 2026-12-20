@@ -34,6 +34,7 @@ jobs:
       - run: python tests/silence.py
       - run: python tests/groq.py
       - run: python tests/telechargement.py
+      - run: python tests/debit.py
       - run: python tests/liens.py
       - run: python tests/doublage.py
       - run: python tests/erreurs.py
