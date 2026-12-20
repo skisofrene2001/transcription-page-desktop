@@ -68,6 +68,8 @@
             const txt = t(key, { n: fmtDuration(lim * 60) });
             // Site seulement : l'application, elle, n'a pas ce bouton et accepte déjà 6 h
             if (e.code === 'too_long' && $('#btn-app')) return `${txt} ${t('err.too_long_app')}`;
+            if (e.code === 'blocked' && $('#btn-app')) return `${txt} ${t('err.blocked_app')}`;
+            if (e.code === 'author_limit' && $('#btn-app')) return `${txt} ${t('err.author_limit_app')}`;
             if (txt !== key) return txt;
             if (e.status >= 500) return t('toast.network');
         }
