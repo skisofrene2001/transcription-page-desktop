@@ -2,7 +2,7 @@
 
 Transformez une vidéo **YouTube, Instagram, TikTok ou Facebook**, ou **un fichier audio ou vidéo de votre ordinateur**, en texte.
 Même outil que [transcription.page](https://transcription.page), en application **Windows, macOS et Linux** :
-transcription, traduction, résumé, quiz, exports `.txt` `.md` `.srt` `.vtt` `.json`, historique local.
+transcription, traduction, résumé, quiz, cartes de révision, exports Word, PDF, Anki, `.txt` `.md` `.srt` `.vtt` `.json`, historique local.
 
 [English](README.md) · **Français**
 

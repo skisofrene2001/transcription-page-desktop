@@ -58,7 +58,7 @@ body {
     font-size: 16px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;   /* pas « hidden » : body deviendrait un cadre de défilement et rien ne serait plus collant */
 }
 
 [dir="rtl"] body { --f-ui: "IBM Plex Sans Arabic", "Readex Pro", system-ui, sans-serif; }
@@ -1853,3 +1853,72 @@ body.page-static { background: radial-gradient(1000px 600px at 50% -10%, #1A2263
 .oss-line { margin: 14px 0 0; text-align: center; font-size: .9rem; }
 .oss-line a { display: inline-block; padding: 10px 6px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
 .oss-line a:hover { color: var(--text); }
+
+/* Barre sous le texte : résumer, traduire, quiz. Collée au bas de l'écran pendant la lecture */
+.quick {
+    position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 4;
+    display: none; gap: 4px; width: max-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 5px;
+    border-radius: 16px; background: var(--ink); color: #fff;
+    box-shadow: 0 16px 36px -14px rgba(21,26,62,.6);
+}
+.sheet[data-tab="text"] .quick, .sheet[data-tab="segments"] .quick { display: flex; }
+.sheet[data-tab="text"], .sheet[data-tab="segments"] { padding-bottom: 18px; }
+/* Les messages brefs passent au-dessus de la barre */
+body:has(#result:not([hidden]) .sheet:is([data-tab="text"], [data-tab="segments"])) .toast { margin-bottom: 64px; }
+.quick-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border-radius: 12px; font-size: .92rem; font-weight: 500; white-space: nowrap; color: #fff;
+    transition: background .2s, transform .2s var(--ease);
+}
+.quick-btn:hover { background: rgba(255,255,255,.12); }
+.quick-btn:active { transform: scale(.97); }
+.quick-btn:focus-visible { outline: 2px solid var(--acc2); outline-offset: -2px; }
+.quick-btn:disabled { opacity: .7; }
+
+/* Cartes de révision */
+.fcards-hint { font-family: var(--f-ui); font-size: .92rem; color: var(--ink-2); }
+.fcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.fcard { border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--paper-2), 0 1px 2px rgba(21,26,62,.04); }
+.fcard summary {
+    min-height: 64px; padding: 16px 18px; list-style: none; cursor: pointer; border-radius: 16px;
+    font-family: var(--f-ui); font-size: .96rem; font-weight: 500; line-height: 1.5;
+}
+.fcard summary::-webkit-details-marker { display: none; }
+.fcard summary:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+@media (hover: hover) { .fcard summary:hover { background: var(--paper); } }
+.fcard p { margin: 0 18px; padding: 12px 0 16px; border-top: 1px solid var(--paper-2); font-size: 1rem; }
+.ai-result-actions { flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+    .quick { width: calc(100% - 20px); max-width: none; }
+    .quick-btn { flex: 1 1 auto; padding: 0 10px; font-size: .88rem; }
+    .quick-btn .ico { display: none; }
+    .fcards { grid-template-columns: 1fr; }
+    .sheet-bar { position: static; }   /* deux lignes de haut : elle mangerait l'écran */
+    .ai-mini { min-height: 44px; }
+    /* Téléphone : pas de flou ni de grain en plein écran, recalculés à chaque image */
+    .grain { display: none; }
+    #wave-canvas { background: url("/img/onde-mobile.webp") center / cover no-repeat; }
+    .omnibar { background: rgba(14, 20, 58, .94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .topbar.scrolled { background: rgba(8, 12, 38, .96); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    /* Sections sous l'écran : mises en page seulement à l'approche */
+    .desktop-app, .usecases { content-visibility: auto; contain-intrinsic-size: auto 1100px; }
+}
+
+/* Documents PDF : seule la page préparée par exports.js est imprimée */
+#print-doc { display: none; }
+@media print {
+    @page { margin: 18mm 16mm; }
+    body.printing { background: #fff; min-height: 0; }
+    body.printing > *:not(#print-doc) { display: none !important; }
+    body.printing #print-doc { display: block; color: #14182f; font: 400 11.5pt/1.6 "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+    #print-doc h1 { margin: 0 0 6pt; font-size: 19pt; font-weight: 600; line-height: 1.25; }
+    #print-doc h2 { margin: 18pt 0 6pt; font-size: 14pt; font-weight: 600; }
+    #print-doc h3 { margin: 13pt 0 4pt; font-size: 12pt; font-weight: 600; }
+    #print-doc h1, #print-doc h2, #print-doc h3 { break-after: avoid; }
+    #print-doc p, #print-doc blockquote { margin: 0 0 7pt; orphans: 3; widows: 3; }
+    #print-doc blockquote { font-style: italic; }
+    #print-doc .pd-meta { margin: 0 0 3pt; color: #60668E; font-size: 9.5pt; overflow-wrap: anywhere; }
+    #print-doc .pd-li { padding-inline-start: 14pt; text-indent: -10pt; }
+    #print-doc .pd-sub { padding-inline-start: 28pt; }
+}

@@ -129,6 +129,11 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then EXE="$EXE.exe"; fi
           python tests/application.py "$EXE" --browser
 
+      - name: Essai de la fenêtre (enregistrer en Word et Anki, imprimer)
+        if: runner.os != 'Linux'      # sous Linux, l'application s'ouvre dans le navigateur
+        timeout-minutes: 5
+        run: PYTHONIOENCODING=utf-8 python tests/fenetre.py
+
       - name: Poids (plus gros fichiers, en Mo)
         run: |
           python - <<'EOF'

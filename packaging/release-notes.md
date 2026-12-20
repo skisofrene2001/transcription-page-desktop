@@ -18,6 +18,12 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 ## 🆕 Nouveautés · What's new
 
+- **Word et PDF** : la transcription et les résultats des outils IA s'enregistrent en document Word ou en PDF, arabe compris.
+  *Word and PDF: save the transcript and the AI results as a Word document or a PDF, Arabic included.*
+- **Cartes de révision** : questions et réponses tirées de la vidéo, avec un fichier à importer dans Anki *(clé Groq gratuite)*.
+  *Flashcards made from the video, with a file to import into Anki (free Groq key).*
+- **Résumer, traduire, quiz** : trois boutons sous le texte. Sans clé Groq, le message dit maintenant ce qu'il manque.
+  *Summarize, translate, quiz: three buttons under the text. Without a Groq key, the message now says what is missing.*
 - **Windows, mise à jour plus propre** : les fichiers des anciennes versions sont maintenant effacés (144 Mo restaient sur le disque après un passage de la 1.1.1 à la 1.3.0).
   *Windows, cleaner updates: files from older versions are now removed (144 MB were left behind when going from 1.1.1 to 1.3.0).*
 - **Windows, application ouverte** : une mise à jour silencieuse la ferme au lieu d'échouer. Attendez la fin d'une transcription en cours avant de mettre à jour.
@@ -28,8 +34,8 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 ## ✨ Ce que fait l'application · What it does
 
 - **Transcription** de vidéos YouTube (et Shorts), Instagram, TikTok et Facebook, dans la langue d'origine, darija comprise.
-- **Exports** `.txt` `.md` `.srt` `.vtt` `.json`, vue horodatée, recherche dans le texte.
-- **Traduction** (15 langues) et **outils IA** : résumé, fiche de révision, quiz, chapitres, article… *(clé Groq gratuite)*.
+- **Exports** Word, PDF, `.txt` `.md` `.srt` `.vtt` `.json`, vue horodatée, recherche dans le texte.
+- **Traduction** (15 langues) et **outils IA** : résumé, fiche et cartes de révision, quiz, chapitres, article… *(clé Groq gratuite)*.
 - **Historique** local, interface en **français, anglais et arabe**.
 - **Vie privée** : aucune statistique, aucun cookie, vos transcriptions restent sur votre ordinateur.
 

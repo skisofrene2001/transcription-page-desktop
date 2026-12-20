@@ -44,6 +44,7 @@
         columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
         arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
         graduation: '<path d="M2 9 12 4l10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/>',
+        cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/><path d="M7 12h5M7 16h3"/>',
         video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
         globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
         translate: '<path d="M4 5h8M8 3v2M10 5c-.6 3.6-2.8 6.4-6 8"/><path d="M6 9c1 1.8 2.6 3.3 4.5 4"/><path d="m12 21 4.5-10 4.5 10M13.6 17.5h5.8"/>'

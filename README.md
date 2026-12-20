@@ -19,9 +19,9 @@
 - **Paste a link, get the text.** It uses the video's captions when they exist, and speech recognition when they don't.
 - **Open files from your computer**, audio or video. Drop them on the window or use *Open files*: they are transcribed one after the other.
 - **Read it your way**: paragraphs, one sentence per line, or with timestamps. Search inside the text.
-- **Export** to `.txt`, `.md`, `.srt`, `.vtt` or `.json`.
+- **Export** to Word, PDF, `.txt`, `.md`, `.srt`, `.vtt` or `.json`.
 - **Runs without an API key.** Whisper transcribes on your computer.
-- **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries and quizzes.
+- **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries, quizzes and flashcards (with Anki export).
 - **English, French and Arabic interface**, with full right-to-left layout.
 
 | ![Paste a link, read the video: a transcript in the app](docs/card-transcript-en.jpg) | ![Runs on your own computer: settings with the optional Groq key](docs/card-local-en.jpg) | ![English, French and Arabic: the interface in Arabic](docs/card-arabic-en.jpg) |

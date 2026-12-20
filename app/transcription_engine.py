@@ -1424,6 +1424,12 @@ AI_ACTIONS = {
         'Reply with JSON only: {"questions": [{"q": "...", "choices": ["...", "...", "...", "..."], '
         '"answer": 0, "explain": "one sentence explanation with [mm:ss]"}]} ("answer" is the index of the '
         'correct choice, vary its position).'),
+    'cards': (
+        "Create 12 flashcards to memorise the content of the video (fewer if it is very short). Front: one precise "
+        "question or term. Back: a short, complete answer (one or two sentences) that can be understood on its own. "
+        "Cover the key concepts, definitions, dates and figures of the whole video, one idea per card, no duplicates, "
+        "no question about the speaker.\n"
+        'Reply with JSON only: {"cards": [{"front": "...", "back": "..."}]}'),
 }
 
 
@@ -1528,7 +1534,7 @@ def ai_action(segments: List[Dict[str, Any]], action: str, out_lang: str, title:
               question: str = '', on_progress=None) -> Dict[str, Any]:
     """
     Applique un outil IA a la transcription. Renvoie {'action','lang','format','content'}
-    ('format' : 'markdown', ou 'quiz' avec content = liste de questions).
+    ('format' : 'markdown', 'quiz' avec content = liste de questions, 'cards' = liste de cartes).
     """
     if action not in AI_ACTIONS:
         raise ValueError("outil inconnu")
@@ -1613,6 +1619,25 @@ def ai_action(segments: List[Dict[str, Any]], action: str, out_lang: str, title:
         if not clean:
             raise AIUnavailable("quiz illisible")
         return {'action': action, 'lang': out_lang, 'format': 'quiz', 'content': clean}
+
+    if action == 'cards':
+        raw = _groq_chat([{'role': 'system', 'content': common + "\n\nTask:\n" + task},
+                          {'role': 'user', 'content': source}], cooldown, json_mode=True, max_tokens=2600)
+        try:
+            found = json.loads(raw).get('cards') or []
+        except Exception:
+            found = []
+        clean, seen = [], set()
+        for c in found:
+            if not isinstance(c, dict):
+                continue
+            front, back = clean_text(str(c.get('front') or '')), clean_text(str(c.get('back') or ''))
+            if front and back and front.lower() not in seen:
+                seen.add(front.lower())
+                clean.append({'front': front, 'back': back})
+        if not clean:
+            raise AIUnavailable("cartes illisibles")
+        return {'action': action, 'lang': out_lang, 'format': 'cards', 'content': clean[:20]}
 
     content = _groq_chat([{'role': 'system', 'content': common + "\n\nTask:\n" + task},
                           {'role': 'user', 'content': source}], cooldown, max_tokens=2600)

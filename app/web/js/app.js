@@ -324,7 +324,8 @@
 
     function intro() {
         splitTitle();
-        if (!hasGsap() || reduceMotion) {
+        // Téléphone : la page est utilisable tout de suite, sans séquence d'entrée
+        if (!hasGsap() || reduceMotion || window.matchMedia('(max-width: 720px)').matches) {
             document.body.classList.add('ready');
             return;
         }
@@ -1063,6 +1064,13 @@
         return TR_NAMES[code];
     }
 
+    // Barre sous le texte : traduire d'un geste dans la langue du site, ou choisir la langue si le texte y est déjà
+    function quickTranslateMode() {
+        if (state.view !== 'orig') return 'orig';
+        const from = String((state.original && state.original.language) || '').toLowerCase().split('-')[0];
+        return from && from !== I18N.lang ? 'mine' : 'menu';
+    }
+
     function updateTranslateUi(progress) {
         const btn = $('#btn-translate');
         const label = $('#translate-label');
@@ -1073,6 +1081,9 @@
             label.textContent = state.view === 'orig' ? t('btn.translate') : trName(state.view);
         }
         $$('#translate-menu [data-tr]').forEach((b) => b.classList.toggle('current', b.dataset.tr === state.view));
+        const quick = { orig: 'quick.orig', mine: 'quick.mine', menu: 'btn.translate' }[quickTranslateMode()];
+        $('#quick-tr-label').textContent = state.translating ? label.textContent : t(quick);
+        $('#quick [data-quick="translate"]').disabled = state.translating;
         const bi = $('#btn-bilingual');
         bi.hidden = state.view === 'orig';
         bi.setAttribute('aria-pressed', String(state.bilingual && state.view !== 'orig'));
@@ -1139,7 +1150,7 @@
     // =====================================================================
     // Exploiter : outils IA sur la transcription
     // =====================================================================
-    const AI_ICONS = { summary: 'spark', study: 'graduation', quiz: 'help', explain: 'bulb', outline: 'outline',
+    const AI_ICONS = { summary: 'spark', study: 'graduation', quiz: 'help', cards: 'cards', explain: 'bulb', outline: 'outline',
         chapters: 'clock', steps: 'steps', quotes: 'quote', article: 'pen', social: 'share', ask: 'chat' };
     const EXT_AI = {
         chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/', q: 'https://chatgpt.com/?q=' },
@@ -1311,15 +1322,82 @@
             return res.content.map((q, i) => `${i + 1}. ${q.q}\n` + q.choices.map((c, j) => `   ${'ABCD'[j]}) ${c}`).join('\n')
                 + `\n   → ${'ABCD'[q.answer]}${q.explain ? ` — ${q.explain}` : ''}`).join('\n\n');
         }
+        if (res.format === 'cards') return res.content.map((c, i) => `${i + 1}. ${c.front}\n   → ${c.back}`).join('\n\n');
         return res.content;
+    }
+
+    function renderCards(cards) {
+        return `<p class="fcards-hint">${escapeHtml(t('ai.cardsHint'))}</p><div class="fcards">${cards.map((c) =>
+            `<details class="fcard"><summary dir="auto">${mdInline(c.front)}</summary><p dir="auto">${mdInline(c.back)}</p></details>`).join('')}</div>`;
+    }
+
+    // Titre, auteur et adresse de la vidéo en tête des documents Word et PDF
+    function docHead(title) {
+        const meta = (state.data && state.data.metadata) || {};
+        return [{ t: 'h1', text: title }, ...[meta.author, state.sourceUrl && !isDemoUrl(state.sourceUrl) ? state.sourceUrl : '']
+            .filter(Boolean).map((text) => ({ t: 'meta', text }))];
+    }
+
+    function aiBlocks(res) {
+        if (res.format === 'cards') return res.content.flatMap((c, i) => [{ t: 'h3', text: `${i + 1}. ${c.front}` }, { t: 'p', text: c.back }]);
+        if (res.format === 'quiz') {
+            return res.content.flatMap((q, i) => [{ t: 'h3', text: `${i + 1}. ${q.q}` },
+                ...q.choices.map((c, j) => ({ t: 'p', text: `${'ABCD'[j]}) ${c}` })),
+                { t: 'quote', text: `→ ${'ABCD'[q.answer]}${q.explain ? `. ${q.explain}` : ''}` }]);
+        }
+        return TPExport.fromMarkdown(res.content);
+    }
+
+    function aiCardsFor(res) {
+        if (res.format === 'cards') return res.content;
+        return res.content.map((q) => ({
+            front: [q.q, ...q.choices.map((c, j) => `${'ABCD'[j]}) ${c}`)].join('\n'),
+            back: `${'ABCD'[q.answer]}) ${q.choices[q.answer]}${q.explain ? `\n${q.explain}` : ''}`
+        }));
+    }
+
+    function saveBlob(blob, name) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function aiExport(format) {
+        const res = aiCurrent && aiStore()[aiCacheKey(aiCurrent.key)];
+        if (!res) return;
+        const { action, question } = aiCurrent;
+        const meta = (state.data && state.data.metadata) || {};
+        const title = meta.title || t('txt.untitled');
+        const heading = `${aiLabel(action)} — ${title}`;
+        const name = `${slug(title)}_${action}`;
+        track('ai_download', { action, format });
+        const blocks = () => [...docHead(heading), ...(question ? [{ t: 'quote', text: question }] : []), ...aiBlocks(res)];
+        if (format === 'pdf') { TPExport.print(blocks(), name); return; }
+        if (format === 'docx') saveBlob(TPExport.docx(blocks()), `${name}.docx`);
+        else if (format === 'anki') saveBlob(new Blob([TPExport.anki(aiCardsFor(res), title)], { type: 'text/plain;charset=utf-8' }), `${name}_anki.txt`);
+        else {
+            const head = `# ${heading}\n\n` + (question ? `> ${question}\n\n` : '')
+                + (state.sourceUrl && !isDemoUrl(state.sourceUrl) ? `${t('md.source')} : ${state.sourceUrl}\n\n` : '');
+            saveBlob(new Blob(['\ufeff' + head + aiAsText(res) + '\n'], { type: 'text/markdown;charset=utf-8' }), `${name}.md`);
+        }
+        fx('success');
+        if (format === 'anki') toast(t('toast.anki'), 'ok', 7000);
+        else toast(t('toast.exported', { f: `.${format.toUpperCase()}` }));
     }
 
     function showAiResult(cur, res) {
         const body = $('#ai-body');
         $('#ai-loading').hidden = true;
         $('#ai-note').hidden = false;
-        ['#ai-copy', '#ai-download', '#ai-redo'].forEach((s) => { $(s).disabled = false; });
-        if (res.format === 'quiz') {
+        $$('#ai-copy, #ai-redo, [data-ai-export]').forEach((b) => { b.disabled = false; });
+        $('[data-ai-export="anki"]').hidden = !['quiz', 'cards'].includes(res.format);
+        if (res.format === 'cards') {
+            body.innerHTML = renderCards(res.content);
+        } else if (res.format === 'quiz') {
             body.innerHTML = renderQuiz(res.content);
             bindQuiz(body, res.content);
         } else if (cur.action === 'chapters') {
@@ -1377,7 +1455,8 @@
         $('#ai-body').innerHTML = '';
         $('#ai-note').hidden = true;
         $('#ai-loading').hidden = false;
-        ['#ai-copy', '#ai-download', '#ai-redo'].forEach((s) => { $(s).disabled = true; });
+        $$('#ai-copy, #ai-redo, [data-ai-export]').forEach((b) => { b.disabled = true; });
+        $('[data-ai-export="anki"]').hidden = true;
         setAiLoading(null);
         fx('click');
         track('ai_start', { action, language: lang });
@@ -1441,7 +1520,24 @@
         track('ai_external', { target: id });
     }
 
+    function bindQuick() {
+        $$('#quick [data-quick]').forEach((b) => b.addEventListener('click', (e) => {
+            const what = b.dataset.quick;
+            track('quick_action', { action: what });
+            if (what !== 'translate') { runAi(what); return; }
+            const mode = quickTranslateMode();
+            if (mode === 'orig') translateTo('orig');
+            else if (mode === 'mine') translateTo(I18N.lang);
+            else {
+                e.stopPropagation();          // sinon le clic refermerait le menu
+                $('.toolbar').scrollIntoView({ behavior: 'auto', block: 'start' });
+                if (!$('#translate-menu').classList.contains('open')) $('#btn-translate').click();
+            }
+        }));
+    }
+
     function bindAi() {
+        bindQuick();
         $$('#ai-grid .ai-card').forEach((c) => c.addEventListener('click', () => runAi(c.dataset.ai)));
         // Quatre outils visibles, les autres derrière « Plus d'outils » (les outils suggérés ou déjà utilisés restent visibles)
         const aiMore = $('#ai-more');
@@ -1481,25 +1577,7 @@
                 track('ai_copy', { action: aiCurrent.action });
             }
         });
-        $('#ai-download').addEventListener('click', () => {
-            const res = aiCurrent && aiStore()[aiCacheKey(aiCurrent.key)];
-            if (!res) return;
-            const meta = (state.data && state.data.metadata) || {};
-            const title = meta.title || t('txt.untitled');
-            const head = `# ${aiLabel(aiCurrent.action)} — ${title}\n\n` + (aiCurrent.question ? `> ${aiCurrent.question}\n\n` : '')
-                + (state.sourceUrl && !isDemoUrl(state.sourceUrl) ? `${t('md.source')} : ${state.sourceUrl}\n\n` : '');
-            const blob = new Blob(['﻿' + head + aiAsText(res) + '\n'], { type: 'text/markdown;charset=utf-8' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `${slug(title)}_${aiCurrent.action}.md`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-            fx('success');
-            toast(t('toast.exported', { f: '.MD' }));
-            track('ai_download', { action: aiCurrent.action });
-        });
+        $$('[data-ai-export]').forEach((b) => b.addEventListener('click', () => aiExport(b.dataset.aiExport)));
         $$('#ai-ext [data-ext]').forEach((b) => b.addEventListener('click', () => openExternal(b.dataset.ext)));
     }
 
@@ -1712,6 +1790,17 @@
         let content = '';
         let mime = 'text/plain';
 
+        if (format === 'docx' || format === 'pdf') {
+            const lines = formatText(state.layout === 'lines' ? 'lines' : 'para').split(/\n+/).filter((l) => l.trim());
+            const blocks = [...docHead(title), ...lines.map((text) => ({ t: 'p', text }))];
+            const name = `${slug(title)}${state.view !== 'orig' ? `_${state.view}` : ''}`;
+            track('export_file', { format });
+            if (format === 'pdf') { TPExport.print(blocks, name); return; }
+            saveBlob(TPExport.docx(blocks), `${name}.docx`);
+            fx('success');
+            toast(t('toast.exported', { f: '.DOCX' }));
+            return;
+        }
         if (format === 'txt') {
             const head = [title, meta.author, state.sourceUrl && !isDemoUrl(state.sourceUrl) ? state.sourceUrl : '']
                 .filter(Boolean).join(CRLF);

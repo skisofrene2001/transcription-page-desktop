@@ -32,6 +32,8 @@ VENDOR = {
 # Textes propres a la version de bureau
 TXT = {
     "fr": {
+        "no_tr": "La traduction passe par votre clé Groq (gratuite, dans les Réglages). Si elle est déjà enregistrée, son quota est atteint : réessayez dans quelques minutes.",
+        "no_ai": "Les outils IA passent par votre clé Groq (gratuite, dans les Réglages). Si elle est déjà enregistrée, son quota est atteint : réessayez dans quelques minutes.",
         "footer": "Application de bureau : vos transcriptions restent sur cet ordinateur.",
         "site": "Site web", "support": "Soutenir le projet", "support_path": "/soutenir/",
         "star": "Code source sur GitHub", "file": "Ouvrir des fichiers",
@@ -44,6 +46,8 @@ TXT = {
         "key_bad": "Clé refusée par Groq.", "key_placeholder": "gsk_…",
     },
     "en": {
+        "no_tr": "Translation uses your Groq key (free, in Settings). If it is already saved, its quota is used up: try again in a few minutes.",
+        "no_ai": "The AI tools use your Groq key (free, in Settings). If it is already saved, its quota is used up: try again in a few minutes.",
         "footer": "Desktop app: your transcripts stay on this computer.",
         "site": "Website", "support": "Support the project", "support_path": "/en/support/",
         "star": "Source code on GitHub", "file": "Open files",
@@ -56,6 +60,8 @@ TXT = {
         "key_bad": "Groq rejected this key.", "key_placeholder": "gsk_…",
     },
     "ar": {
+        "no_tr": "تعمل الترجمة بمفتاح Groq الخاص بك (مجاني، في الإعدادات). إن كان محفوظًا فقد بلغ حدّه: أعد المحاولة بعد بضع دقائق.",
+        "no_ai": "تعمل أدوات الذكاء الاصطناعي بمفتاح Groq الخاص بك (مجاني، في الإعدادات). إن كان محفوظًا فقد بلغ حدّه: أعد المحاولة بعد بضع دقائق.",
         "footer": "تطبيق سطح المكتب: تبقى نصوصك على هذا الحاسوب.",
         "site": "الموقع", "support": "ادعم المشروع", "support_path": "/ar/support/",
         "star": "الشيفرة المصدرية على GitHub", "file": "فتح ملفات",
@@ -207,11 +213,12 @@ def main():
             raise SystemExit(f"[!] Reste du mot du createur dans {rel}")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(texte)
-    # Aide sous le champ : l'application accepte aussi un fichier (dictionnaire dans l'ordre fr, en, ar)
+    # Aide sous le champ (fichiers acceptes) et messages sans cle Groq (dictionnaire dans l'ordre fr, en, ar)
     path = os.path.join(WEB, "js", "i18n-dict.js")
     with open(path, encoding="utf-8") as f:
         dico = f.read()
-    for cle, champ in (("detect.none", "detect"), ("set.model", "model")):
+    for cle, champ in (("detect.none", "detect"), ("set.model", "model"),
+                       ("err.translate_unavailable", "no_tr"), ("err.ai_unavailable", "no_ai")):
         textes = iter([TXT[lang][champ] for lang in ("fr", "en", "ar")])
         dico, n = re.subn(rf'"{re.escape(cle)}": "[^"]*"', lambda m: f'"{cle}": "{next(textes)}"', dico)
         if n != 3:

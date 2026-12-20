@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zipfile
 from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
@@ -118,7 +119,18 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
         assert f"via%3D{reseau}" in lien and "transcription.page" in lien, lien
     pg.locator("#btn-export").click()
     pg.locator('#export-menu [role="menuitem"]').first.wait_for(state="visible", timeout=5000)
-    pg.keyboard.press("Escape")
+    # Word : archive saine qui contient le texte affiché
+    with pg.expect_download() as d:
+        pg.locator('#export-menu [data-format="docx"]').click()
+    with zipfile.ZipFile(d.value.path()) as z:
+        assert z.testzip() is None
+        corps = z.read("word/document.xml").decode("utf-8")
+    mot = max(pg.locator("#sheet .reading").inner_text().split(), key=len)
+    assert mot in corps, f"« {mot} » absent du document Word"
+    # Barre sous le texte, sans clé : le message dit qu'il faut une clé Groq
+    pg.locator('[data-quick="summary"]').click()
+    pg.wait_for_function("document.querySelector('#ai-loading').hidden && document.querySelector('#ai-body').textContent", timeout=20000)
+    assert "Groq" in pg.locator("#ai-body").inner_text(), pg.locator("#ai-body").inner_text()
     controler_file(pg, base)
     debord = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
     assert debord <= 0, f"débordement horizontal de {debord}px"

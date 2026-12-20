@@ -38,13 +38,14 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;500;600&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;500;600&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;500;600&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
     <!-- Google Analytics : l'identifiant se règle dans site_config.json -->
     <script src="/config.js?v=f58546495a"></script>
 
     <link rel="stylesheet" href="/css/animations.css?v=1ad3b30786">
-    <link rel="stylesheet" href="/css/style.css?v=38e8e35fa9">
+    <link rel="stylesheet" href="/css/style.css?v=60841c1667">
 
     <script src="/js/vendor/gsap.min.js" defer></script>
     
@@ -342,6 +343,8 @@
                                 </button>
                                 <ul class="menu" id="export-menu" role="menu">
                                     <li><button role="menuitem" data-format="txt"><span class="fmt">TXT</span><span class="menu-label" data-i18n="exp.txt">نص عادي</span></button></li>
+                                    <li><button role="menuitem" data-format="docx"><span class="fmt">DOCX</span><span class="menu-label" data-i18n="exp.docx">مستند Word</span></button></li>
+                                    <li><button role="menuitem" data-format="pdf"><span class="fmt">PDF</span><span class="menu-label" data-i18n="exp.pdf">PDF (اختر «حفظ بتنسيق PDF»)</span></button></li>
                                     <li><button role="menuitem" data-format="md"><span class="fmt">MD</span><span class="menu-label" data-i18n="exp.md">Markdown مع الملخص</span></button></li>
                                     <li><button role="menuitem" data-format="srt"><span class="fmt">SRT</span><span class="menu-label" data-i18n="exp.srt">ترجمة لـ CapCut ويوتيوب وPremiere</span></button></li>
                                     <li><button role="menuitem" data-format="vtt"><span class="fmt">VTT</span><span class="menu-label" data-i18n="exp.vtt">ترجمة لموقع ويب</span></button></li>
@@ -413,7 +416,12 @@
                                         <span class="ai-card-t" data-i18n="ai.quiz.t">اختبار</span>
                                         <span class="ai-card-d" data-i18n="ai.quiz.d">8 أسئلة لتختبر ما فهمته</span>
                                     </button>
-                                    <button class="ai-card" data-ai="explain" style="--i:3">
+                                    <button class="ai-card" data-ai="cards" style="--i:3">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="cards"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.cards.t">بطاقات للحفظ</span>
+                                        <span class="ai-card-d" data-i18n="ai.cards.d">سؤال وجواب، مع تصدير إلى Anki</span>
+                                    </button>
+                                    <button class="ai-card more" data-ai="explain" style="--i:4">
                                         <span class="ai-card-ico"><span class="ico" data-icon="bulb"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.explain.t">شرح مبسّط</span>
                                         <span class="ai-card-d" data-i18n="ai.explain.d">كأنك تشرح لصديق لم يشاهد الفيديو</span>
@@ -466,7 +474,10 @@
                                         <button class="ai-back" id="ai-back"><span class="ico ico-sm" data-icon="back"></span><span data-i18n="ai.back">كل الأدوات</span></button>
                                         <div class="ai-result-actions">
                                             <button class="ai-mini" id="ai-copy"><span class="ico ico-sm" data-icon="copy"></span><span data-i18n="btn.copy">نسخ</span></button>
-                                            <button class="ai-mini" id="ai-download"><span class="ico ico-sm" data-icon="download"></span><span dir="ltr">.md</span></button>
+                                            <button class="ai-mini" data-ai-export="anki" hidden><span class="ico ico-sm" data-icon="cards"></span><span>Anki</span></button>
+                                            <button class="ai-mini" data-ai-export="docx"><span class="ico ico-sm" data-icon="download"></span><span>Word</span></button>
+                                            <button class="ai-mini" data-ai-export="pdf"><span>PDF</span></button>
+                                            <button class="ai-mini" data-ai-export="md"><span dir="ltr">.md</span></button>
                                             <button class="ai-mini icon-only" id="ai-redo" data-i18n-title="ai.redo" title="إنشاء من جديد" data-i18n-aria="ai.redo" aria-label="إنشاء من جديد"><span class="ico ico-sm" data-icon="refresh"></span></button>
                                         </div>
                                     </div>
@@ -494,6 +505,13 @@
                                 <button data-subs="vtt">WebVTT</button>
                             </div>
                             <pre class="subs-code" id="subs-code" dir="ltr"></pre>
+                        </div>
+
+                        <!-- Suite logique après la lecture : reste visible au bas de la feuille -->
+                        <div class="quick" id="quick" role="group" data-i18n-aria="quick.aria" aria-label="ماذا تفعل بهذا النص">
+                            <button class="quick-btn" data-quick="summary"><span class="ico ico-sm" data-icon="spark"></span><span data-i18n="quick.summary">لخّص</span></button>
+                            <button class="quick-btn" data-quick="translate"><span class="ico ico-sm" data-icon="translate"></span><span id="quick-tr-label" data-i18n="btn.translate">ترجمة</span></button>
+                            <button class="quick-btn" data-quick="quiz"><span class="ico ico-sm" data-icon="help"></span><span data-i18n="ai.quiz.t">اختبار</span></button>
                         </div>
                     </article>
                 </div>
@@ -606,14 +624,15 @@
         <span id="toast-text"></span>
     </div>
 
-    <script src="/js/icons.js?v=f535f21a16" defer></script>
-    <script src="/js/i18n-dict.js?v=ee3ef370b1" defer></script>
+    <script src="/js/icons.js?v=b6e88c2e64" defer></script>
+    <script src="/js/i18n-dict.js?v=2834c7700b" defer></script>
     <script src="/js/i18n.js?v=b37e87804e" defer></script>
     <script src="/js/site.js?v=3292e3a6af" defer></script>
     
     <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
-    <script src="/js/three-bg.js?v=8469f27635" defer></script>
-    <script src="/js/app.js?v=005a7c988d" defer></script>
+    <script src="/js/three-bg.js?v=0959ab6add" defer></script>
+    <script src="/js/exports.js?v=365e492158" defer></script>
+    <script src="/js/app.js?v=b0f57493e1" defer></script>
     
     <script src="/desktop.js" defer></script>
 </body>

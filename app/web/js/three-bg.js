@@ -10,11 +10,13 @@
         if (!canvas) return;
 
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const gl = canvas.getContext('webgl', { antialias: true, alpha: true, powerPreference: 'low-power' });
+        // Téléphone : moins de lignes, 30 images par seconde, pause hors de l'écran d'accueil
+        const small = window.matchMedia('(max-width: 720px)').matches;
+        const gl = canvas.getContext('webgl', { antialias: !small, alpha: true, powerPreference: 'low-power' });
         if (!gl) return;
 
-        const ROWS = 42;
-        const PTS = 240;
+        const ROWS = small ? 30 : 42;
+        const PTS = small ? 110 : 240;
         const WIDTH = 22;
 
         const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -111,6 +113,7 @@
             return true;
         }
         if (!setup()) return;
+        canvas.style.backgroundImage = 'none';      // l'image fixe du téléphone laisse la place à l'animation
 
         // Caméra en (0, 2.6, 9) qui vise (0, -0.4, 0) ; les lignes sont descendues de 1.4 et tournent à peine autour de y
         const DIST = Math.hypot(3, 9);
@@ -159,7 +162,7 @@
 
         function resize() {
             const w = window.innerWidth, h = window.innerHeight;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
             canvas.width = Math.floor(w * dpr);
             canvas.height = Math.floor(h * dpr);
             gl.viewport(0, 0, canvas.width, canvas.height);
@@ -185,9 +188,17 @@
         let visible = true;
         document.addEventListener('visibilitychange', () => { visible = !document.hidden; last = performance.now(); });
 
+        // Appareil trop lent pour l'animation : le décor se fige (jugé sur les 24 premières images)
+        let frames = 0, slow = 0;
         function frame(now) {
+            if (small && frames >= 24 && slow > 12) return;
             requestAnimationFrame(frame);
             if (!visible) return;
+            if (small) {
+                if (document.body.classList.contains('past-hero') && target.energy < 1) { last = now; return; }
+                if (now - last < 30) return;
+                if (frames < 24) { frames++; if (now - last > 60) slow++; }
+            }
             const dt = Math.min(0.05, (now - last) / 1000);
             last = now;
             const k = 1 - Math.pow(0.02, dt);
@@ -262,6 +273,18 @@
         if (window.WaveBG !== stub) waiting.forEach(([name, arg]) => window.WaveBG[name](arg));
         else stub.setMode = stub.setPlatform = () => {};
     };
+    // Téléphone : ouvrir le contexte graphique bloque la page près d'une seconde. Une image fixe des ondes (style.css)
+    // suffit pour lire et coller un lien ; l'animation démarre avec la transcription.
+    if (window.matchMedia('(max-width: 720px)').matches) {
+        let started = false;
+        stub.setMode = (m) => {
+            waiting.push(['setMode', m]);
+            if (m !== 'busy' || started) return;
+            started = true;
+            setTimeout(start, 60);
+        };
+        return;
+    }
     const idle = () => { if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1000 }); else setTimeout(start, 50); };
     if (document.readyState === 'complete') idle();
     else window.addEventListener('load', idle);
