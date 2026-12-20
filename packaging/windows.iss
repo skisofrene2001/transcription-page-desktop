@@ -22,6 +22,8 @@ UninstallDisplayIcon={app}\transcription-page.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Application ouverte : sans force, la mise a jour silencieuse (winget) s'arrete avec le code 5.
+CloseApplications=force
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
