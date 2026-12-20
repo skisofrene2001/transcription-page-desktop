@@ -20,5 +20,9 @@ jobs:
         run: |
           gh release download v1.1.1 -p '*setup.exe' -D vieux
           gh release download v1.3.0 -p '*windows*' -D neuf
-          Expand-Archive (Get-Item neuf/*portable.zip).FullName attendu
-          ./tests/installateur.ps1 (Get-Item neuf/*setup.exe).FullName (Get-Item vieux/*setup.exe).FullName attendu
+          Expand-Archive (Get-Item neuf/*portable.zip).FullName dist/transcription-page
+          # le nouvel installateur, refait avec les fichiers de la v1.3.0
+          choco install innosetup -y --no-progress | Select-Object -Last 2
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Q /DAppVersion=0.0.0 packaging\windows.iss
+          if ($LASTEXITCODE) { throw 'ISCC' }
+          ./tests/installateur.ps1 (Get-Item release/*setup.exe).FullName (Get-Item vieux/*setup.exe).FullName dist/transcription-page

@@ -32,6 +32,11 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
+; Mise a jour : sans cela, les bibliotheques retirees depuis l'ancienne version restent sur le disque.
+; _internal ne contient que des fichiers du programme (reglages et historique : APPDATA).
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "..\dist\transcription-page\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

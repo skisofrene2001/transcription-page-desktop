@@ -142,6 +142,17 @@ jobs:
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:TP_VERSION" packaging\windows.iss
           Compress-Archive -Path dist\transcription-page\* -DestinationPath "release\transcription-page-$env:TP_VERSION-windows-x64-portable.zip"
 
+      # par-dessus la v1.1.1, qui contenait des bibliothèques retirées depuis
+      - name: Essai de l'installateur (neuf, mise à jour, désinstallation)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          gh release download v1.1.1 -p '*setup.exe' -D ancien
+          ./tests/installateur.ps1 (Get-Item release/*setup.exe).FullName (Get-Item ancien/*setup.exe).FullName dist/transcription-page
+
       - name: Paquet macOS (.dmg)
         if: runner.os == 'macOS'
         run: |
