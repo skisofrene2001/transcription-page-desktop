@@ -18,16 +18,10 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 ## 🆕 Nouveautés · What's new
 
-- **Linux : un AppImage**, un seul fichier à télécharger et à lancer, sans rien décompresser (x64 et ARM64). L'archive `.tar.gz` reste disponible.
-  *Linux: an AppImage, one file to download and run (x64 and ARM64). The `.tar.gz` is still there.*
-- **Téléchargements encore plus légers** : ffmpeg est maintenant réduit au son, la seule chose dont l'application a besoin.
-  *Even smaller downloads: ffmpeg is now built for sound only, which is all the app needs.*
-- **Choix du modèle expliqué** dans les réglages : précision, vitesse et poids.
-  *The model setting now explains accuracy, speed and size.*
-- **Messages d'erreur plus clairs** : vidéo réservée aux adultes, publication sans vidéo, plateforme qui ne répond pas ; une connexion expirée est réessayée.
-  *Clearer errors: age-restricted video, post without a video, platform not answering; timed-out connections are retried.*
-- **Vidéos YouTube doublées** : le texte est dans la langue d'origine, même quand seul le doublage a des sous-titres.
-  *Dubbed YouTube videos: the text is in the original language, even when only the dub has captions.*
+- **Windows, mise à jour plus propre** : les fichiers des anciennes versions sont maintenant effacés (144 Mo restaient sur le disque après un passage de la 1.1.1 à la 1.3.0).
+  *Windows, cleaner updates: files from older versions are now removed (144 MB were left behind when going from 1.1.1 to 1.3.0).*
+- **Windows, application ouverte** : une mise à jour silencieuse la ferme au lieu d'échouer. Attendez la fin d'une transcription en cours avant de mettre à jour.
+  *Windows, app still open: a silent update now closes it instead of failing. Let a running transcription finish before you update.*
 
 ## ✨ Ce que fait l'application · What it does
 
