@@ -45,7 +45,7 @@
     <script src="/config.js?v=f58546495a"></script>
 
     <link rel="stylesheet" href="/css/animations.css?v=1ad3b30786">
-    <link rel="stylesheet" href="/css/style.css?v=60841c1667">
+    <link rel="stylesheet" href="/css/style.css?v=3df3e04d0f">
 
     <script src="/js/vendor/gsap.min.js" defer></script>
     
@@ -254,13 +254,23 @@
                 <p id="notice-text"></p>
             </div>
 
-            <div class="result-grid">
+            <div class="result-grid" id="result-grid">
                 <!-- Colonne média -->
                 <aside class="media">
-                    <div class="media-thumb">
-                        <img id="media-img" alt="">
-                        <span class="media-badge" id="media-badge"><span class="plogo" id="media-logo"></span><span id="media-platform"></span></span>
-                        <span class="media-duration" id="media-duration">--:--</span>
+                    <div class="media-stage" id="media-stage">
+                        <div class="media-thumb">
+                            <img id="media-img" alt="">
+                            <span class="media-badge" id="media-badge"><span class="plogo" id="media-logo"></span><span id="media-platform"></span></span>
+                            <span class="media-duration" id="media-duration">--:--</span>
+                            <button type="button" class="media-play" id="media-play" data-i18n-aria="player.playAria" aria-label="Lire la vidéo ici, le texte suit la voix" hidden>
+                                <span class="ico" data-icon="play"></span><span data-i18n="player.play">Lire et suivre</span>
+                            </button>
+                            <div class="player" id="player"></div>
+                        </div>
+                        <div class="player-bar" id="player-bar" hidden>
+                            <button type="button" class="player-btn" id="player-follow" aria-pressed="true"><span class="ico ico-sm" data-icon="follow"></span><span data-i18n="player.follow">Suivre le texte</span></button>
+                            <button type="button" class="player-btn" id="player-close"><span data-i18n="player.close">Fermer la vidéo</span><span class="ico ico-sm" data-icon="close"></span></button>
+                        </div>
                     </div>
                     <span class="media-sample" id="media-sample" hidden data-i18n="media.sample">Exemple de démonstration</span>
                     <h2 class="media-title" id="media-title" dir="auto"></h2>
@@ -345,7 +355,7 @@
                                     <li><button role="menuitem" data-format="txt"><span class="fmt">TXT</span><span class="menu-label" data-i18n="exp.txt">Texte brut</span></button></li>
                                     <li><button role="menuitem" data-format="docx"><span class="fmt">DOCX</span><span class="menu-label" data-i18n="exp.docx">Document Word</span></button></li>
                                     <li><button role="menuitem" data-format="pdf"><span class="fmt">PDF</span><span class="menu-label" data-i18n="exp.pdf">PDF (choisir « Enregistrer en PDF »)</span></button></li>
-                                    <li><button role="menuitem" data-format="md"><span class="fmt">MD</span><span class="menu-label" data-i18n="exp.md">Markdown avec résumé</span></button></li>
+                                    <li><button role="menuitem" data-format="md"><span class="fmt">MD</span><span class="menu-label" data-i18n="exp.md">Markdown (Notion, Obsidian)</span></button></li>
                                     <li><button role="menuitem" data-format="srt"><span class="fmt">SRT</span><span class="menu-label" data-i18n="exp.srt">Sous-titres pour CapCut, YouTube, Premiere</span></button></li>
                                     <li><button role="menuitem" data-format="vtt"><span class="fmt">VTT</span><span class="menu-label" data-i18n="exp.vtt">Sous-titres pour un site web</span></button></li>
                                     <li><button role="menuitem" data-format="json"><span class="fmt">JSON</span><span class="menu-label" data-i18n="exp.json">Toutes les données (développeurs)</span></button></li>
@@ -400,11 +410,22 @@
                                         <input id="ai-question" type="text" maxlength="500" dir="auto" data-i18n-ph="ai.askPh" placeholder="Posez une question sur la vidéo…">
                                         <button type="submit" class="ai-ask-btn"><span data-i18n="ai.askBtn">Demander</span><span class="ico ico-sm" data-icon="send"></span></button>
                                     </form>
+                                    <div class="chips" id="ai-starters" role="group" data-i18n-aria="ai.starters" aria-label="Exemples de questions">
+                                        <button type="button" class="chip strong" id="ai-resume" hidden><span class="ico ico-sm" data-icon="chat"></span><span data-i18n="ai.resume">Reprendre la conversation</span></button>
+                                        <button type="button" class="chip" data-ask="ai.s1"><span data-i18n="ai.s1">Quelle est l’idée principale ?</span></button>
+                                        <button type="button" class="chip" data-ask="ai.s2"><span data-i18n="ai.s2">Quels conseils puis-je appliquer ?</span></button>
+                                        <button type="button" class="chip" data-ask="ai.s3"><span data-i18n="ai.s3">Quels chiffres et noms sont cités ?</span></button>
+                                    </div>
                                     <div class="ai-grid" id="ai-grid">
                                     <button class="ai-card" data-ai="summary" style="--i:0">
                                         <span class="ai-card-ico"><span class="ico" data-icon="spark"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.summary.t">Résumé</span>
                                         <span class="ai-card-d" data-i18n="ai.summary.d">L’essentiel en une minute de lecture</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="clean" style="--i:1">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="text"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.clean.t">Texte au propre</span>
+                                        <span class="ai-card-d" data-i18n="ai.clean.d">Tout le texte, ponctué et découpé en parties</span>
                                     </button>
                                     <button class="ai-card" data-ai="study" style="--i:1">
                                         <span class="ai-card-ico"><span class="ico" data-icon="graduation"></span></span>
@@ -420,6 +441,11 @@
                                         <span class="ai-card-ico"><span class="ico" data-icon="cards"></span></span>
                                         <span class="ai-card-t" data-i18n="ai.cards.t">Cartes de révision</span>
                                         <span class="ai-card-d" data-i18n="ai.cards.d">Question, réponse, et export vers Anki</span>
+                                    </button>
+                                    <button class="ai-card" data-ai="clips" style="--i:4">
+                                        <span class="ai-card-ico"><span class="ico" data-icon="scissors"></span></span>
+                                        <span class="ai-card-t" data-i18n="ai.clips.t">Extraits à publier</span>
+                                        <span class="ai-card-d" data-i18n="ai.clips.d">Les meilleurs passages, avec accroche et sous-titres</span>
                                     </button>
                                     <button class="ai-card more" data-ai="explain" style="--i:4">
                                         <span class="ai-card-ico"><span class="ico" data-icon="bulb"></span></span>
@@ -485,7 +511,6 @@
                                         <span class="ai-card-ico" id="ai-result-ico"></span>
                                         <div>
                                             <h3 class="ai-result-title" id="ai-result-title"></h3>
-                                            <p class="ai-result-q" id="ai-result-q" dir="auto" hidden></p>
                                         </div>
                                     </div>
                                     <div class="ai-loading" id="ai-loading" hidden>
@@ -494,6 +519,12 @@
                                         <div class="ai-skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
                                     </div>
                                     <div class="ai-body md" id="ai-body" dir="auto"></div>
+                                    <div class="chips" id="chat-next" role="group" data-i18n-aria="ai.next" aria-label="Questions proposées" hidden></div>
+                                    <form class="ai-ask" id="chat-form" autocomplete="off" hidden>
+                                        <span class="ico" data-icon="chat"></span>
+                                        <input id="chat-input" type="text" maxlength="500" dir="auto" data-i18n-ph="ai.followPh" placeholder="Posez une autre question…" data-i18n-aria="ai.followPh" aria-label="Posez une autre question…">
+                                        <button type="submit" class="ai-ask-btn"><span data-i18n="ai.askBtn">Demander</span><span class="ico ico-sm" data-icon="send"></span></button>
+                                    </form>
                                     <p class="ai-note" id="ai-note" hidden><span class="ico ico-sm" data-icon="alert"></span><span data-i18n="ai.note">Généré par IA à partir de la transcription : vérifiez les informations importantes dans la vidéo.</span></p>
                                 </div>
                             </div>
@@ -511,7 +542,7 @@
                         <div class="quick" id="quick" role="group" data-i18n-aria="quick.aria" aria-label="Que faire de ce texte">
                             <button class="quick-btn" data-quick="summary"><span class="ico ico-sm" data-icon="spark"></span><span data-i18n="quick.summary">Résumer</span></button>
                             <button class="quick-btn" data-quick="translate"><span class="ico ico-sm" data-icon="translate"></span><span id="quick-tr-label" data-i18n="btn.translate">Traduire</span></button>
-                            <button class="quick-btn" data-quick="quiz"><span class="ico ico-sm" data-icon="help"></span><span data-i18n="ai.quiz.t">Quiz</span></button>
+                            <button class="quick-btn" data-quick="ask"><span class="ico ico-sm" data-icon="chat"></span><span data-i18n="quick.ask">Question</span></button>
                         </div>
                     </article>
                 </div>
@@ -601,6 +632,10 @@
                 <span class="ico" data-icon="close"></span>
             </button>
         </div>
+        <div class="search drawer-search" id="history-find" hidden>
+            <span class="ico ico-sm" data-icon="search"></span>
+            <input type="search" id="history-search" data-i18n-ph="history.search" data-i18n-aria="history.search" aria-label="Rechercher dans vos transcriptions" placeholder="Rechercher dans vos transcriptions">
+        </div>
         <div class="drawer-list" id="history-list"></div>
         <div class="drawer-foot">
             <p class="drawer-note" id="history-info"></p>
@@ -624,15 +659,16 @@
         <span id="toast-text"></span>
     </div>
 
-    <script src="/js/icons.js?v=b6e88c2e64" defer></script>
-    <script src="/js/i18n-dict.js?v=2834c7700b" defer></script>
+    <script src="/js/icons.js?v=ef18791e8d" defer></script>
+    <script src="/js/i18n-dict.js?v=c7d7d7814f" defer></script>
     <script src="/js/i18n.js?v=b37e87804e" defer></script>
     <script src="/js/site.js?v=3292e3a6af" defer></script>
     
     <script src="/js/audio-fx.js?v=8cc85fc3b8" defer></script>
     <script src="/js/three-bg.js?v=0959ab6add" defer></script>
     <script src="/js/exports.js?v=365e492158" defer></script>
-    <script src="/js/app.js?v=b0f57493e1" defer></script>
+    <script src="/js/player.js?v=226a47b70c" defer></script>
+    <script src="/js/app.js?v=4fc86fc59d" defer></script>
     
     <script src="/desktop.js" defer></script>
 </body>

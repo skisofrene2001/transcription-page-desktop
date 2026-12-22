@@ -18,10 +18,11 @@
 
 - **Paste a link, get the text.** It uses the video's captions when they exist, and speech recognition when they don't.
 - **Open files from your computer**, audio or video. Drop them on the window or use *Open files*: they are transcribed one after the other.
+- **Watch and read together**: YouTube, TikTok or your own file plays next to the text, the spoken sentence is highlighted, and a click on a sentence jumps to it.
 - **Read it your way**: paragraphs, one sentence per line, or with timestamps. Search inside the text.
 - **Export** to Word, PDF, `.txt`, `.md`, `.srt`, `.vtt` or `.json`.
 - **Runs without an API key.** Whisper transcribes on your computer.
-- **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries, quizzes and flashcards (with Anki export).
+- **Add a free Groq key** for faster recognition, translation, and AI tools such as summaries, questions about the video, clean text, clips to post, quizzes and flashcards (with Anki export).
 - **English, French and Arabic interface**, with full right-to-left layout.
 
 | ![Paste a link, read the video: a transcript in the app](docs/card-transcript-en.jpg) | ![Runs on your own computer: settings with the optional Groq key](docs/card-local-en.jpg) | ![English, French and Arabic: the interface in Arabic](docs/card-arabic-en.jpg) |
@@ -84,7 +85,7 @@ If a transcript is full of errors, look at background noise first. With noise as
 
 ## Privacy
 
-- No analytics, no cookies, no account.
+- No analytics, no account, and no cookies of its own. The YouTube or TikTok player only loads when you press play, and then follows that platform's rules.
 - Your computer downloads videos directly from the platform.
 - Your history and your key stay on your computer. With a key, audio and text are sent to Groq for processing, and nowhere else.
 - On startup, the app reads the public releases page on GitHub to tell you about a new version. Set `TP_NO_UPDATE_CHECK=1` to turn this off.

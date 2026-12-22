@@ -3,6 +3,7 @@
     pip install playwright && playwright install chromium
     python tests/interface.py            # ou --canal msedge / chrome pour un navigateur déjà installé
 """
+import io
 import json
 import os
 import socket
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import wave
 import zipfile
 from urllib.parse import parse_qs, urlparse
 
@@ -37,6 +39,33 @@ def attendre(url: str, proc, limite: float = 60) -> None:
         except OSError:
             time.sleep(.2)
     raise SystemExit("L'application ne répond pas.")
+
+
+def controler_lecteur(pg, base: str) -> None:
+    """Le fichier transcrit se réécoute dans la page : la phrase lue est suivie, toucher une phrase y amène le son."""
+    modele = json.load(urllib.request.urlopen(base + "/api/sample/youtube"))
+    segments = [{"id": i, "start": i * 4, "end": i * 4 + 4, "text": f"Phrase numéro {i}."} for i in range(5)]
+    son = io.BytesIO()
+    with wave.open(son, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(bytes(8000 * 2 * 20))
+    pg.route("**/api/desktop/file?*", lambda r: r.fulfill(json={
+        **modele, "platform": "file", "segments": segments, "transcript": " ".join(x["text"] for x in segments),
+        "metadata": {**modele["metadata"], "title": "note vocale", "duration": 20}}))
+    pg.locator("#file-input").set_input_files({"name": "note.wav", "mimeType": "audio/wav", "buffer": son.getvalue()})
+    pg.wait_for_function("document.querySelector('#media-title').textContent.includes('note vocale')", timeout=20000)
+    pg.wait_for_function("!document.querySelector('#btn-transcribe').disabled")
+    pg.locator("#media-play").click()
+    pg.wait_for_function("(document.querySelector('#player video') || {}).currentTime > .3", timeout=8000)
+    lue = "[...document.querySelectorAll('#reading .line')].findIndex(e => e.classList.contains('now'))"
+    pg.wait_for_function(lue + " === 0", timeout=4000)
+    pg.locator("#reading .line").nth(3).click()
+    pg.wait_for_function(lue + " === 3", timeout=4000)
+    pg.locator("#player-close").click()
+    assert not pg.locator("#player video").count(), "le lecteur reste ouvert"
+    pg.unroute("**/api/desktop/file?*")
 
 
 def controler_file(pg, base: str) -> None:
@@ -131,6 +160,7 @@ def controler(pg, base: str, chemin: str, largeur: int) -> None:
     pg.locator('[data-quick="summary"]').click()
     pg.wait_for_function("document.querySelector('#ai-loading').hidden && document.querySelector('#ai-body').textContent", timeout=20000)
     assert "Groq" in pg.locator("#ai-body").inner_text(), pg.locator("#ai-body").inner_text()
+    controler_lecteur(pg, base)
     controler_file(pg, base)
     debord = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
     assert debord <= 0, f"débordement horizontal de {debord}px"

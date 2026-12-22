@@ -26,7 +26,7 @@ import settings
 import transcription_engine as engine
 from transcription_engine import (
     LiveError, detect_platform, extraire_lien, transcribe_video_universal, translate_transcript, youtube_languages,
-    TranslationUnavailable, ai_action, AI_ACTIONS, AIUnavailable, TRANSLATE_TARGETS,
+    TranslationUnavailable, ai_action, AI_ACTIONS, AIUnavailable, AITooLong, TRANSLATE_TARGETS,
     VideoTooLongError, WhisperTooLongError, SAMPLE_DEMOS, localized_sample, _HAS_WHISPER,
 )
 
@@ -197,6 +197,9 @@ def _run_job(job: dict, work):
         result = work(on_progress)
         result.pop("_measure", None)
         result.pop("_steps", None)
+        groq_error = result.pop("_groq_error", None)
+        if groq_error:
+            print(f"[!] Groq refusé, autre source utilisée : {str(groq_error)[:300]}")
         if job["kind"] == "transcribe" and not (result.get("transcript") or "").strip():
             job.update(status="error", error=_err(422, "no_speech", "Aucune parole détectée dans cette vidéo."))
         else:
@@ -205,6 +208,8 @@ def _run_job(job: dict, work):
         print(f"[!] Traduction impossible : {e}")
         job.update(status="error", error=_err(503, "translate_unavailable",
                                               "Traduction indisponible : ajoutez une clé Groq dans les réglages."))
+    except AITooLong:
+        job.update(status="error", error=_err(413, "text_too_long", "Texte trop long pour cet outil."))
     except AIUnavailable as e:
         print(f"[!] Outil IA impossible : {e}")
         job.update(status="error", error=_err(503, "ai_unavailable",
@@ -387,12 +392,19 @@ async def translate(req: TranslateRequest):
     return JSONResponse(status_code=202, content={"job_id": job["id"], "status": "queued"})
 
 
+class Exchange(BaseModel):
+    q: str = ""
+    a: str = ""
+
+
 class AIRequest(BaseModel):
     segments: List[Segment]
     action: str
     lang: str = "fr"
     title: Optional[str] = ""
     question: Optional[str] = ""
+    history: Optional[List[Exchange]] = None    # échanges précédents, gardés par la page
+    notes: Optional[str] = ""                   # lecture déjà faite d'une longue vidéo
 
 
 @app.post("/api/ai")
@@ -406,9 +418,12 @@ async def ai_tool(req: AIRequest):
         api_error(400, "bad_request", "Posez une question.")
     segments = _segments(req.segments, 16000)
     title = (req.title or "")[:200]
+    history = [{"q": h.q, "a": h.a} for h in (req.history or [])[-3:]]
+    notes = (req.notes or "")[:20_000]
     _purge_jobs()
     job = _new_job("ai", "ai")
-    _light_executor.submit(_run_job, job, lambda progress: ai_action(segments, req.action, req.lang, title, question, progress))
+    _light_executor.submit(_run_job, job, lambda progress: ai_action(
+        segments, req.action, req.lang, title, question, progress, history, notes))
     return JSONResponse(status_code=202, content={"job_id": job["id"], "status": "queued"})
 
 

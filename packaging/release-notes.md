@@ -18,20 +18,20 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 
 ## 🆕 Nouveautés · What's new
 
-- **Word et PDF** : la transcription et les résultats des outils IA s'enregistrent en document Word ou en PDF, arabe compris.
-  *Word and PDF: save the transcript and the AI results as a Word document or a PDF, Arabic included.*
-- **Cartes de révision** : questions et réponses tirées de la vidéo, avec un fichier à importer dans Anki *(clé Groq gratuite)*.
-  *Flashcards made from the video, with a file to import into Anki (free Groq key).*
-- **Résumer, traduire, quiz** : trois boutons sous le texte. Sans clé Groq, le message dit maintenant ce qu'il manque.
-  *Summarize, translate, quiz: three buttons under the text. Without a Groq key, the message now says what is missing.*
-- **YouTube, téléchargement plus régulier** : le son arrive par morceaux, et une connexion bridée est rouverte au lieu de tout ralentir.
-  *Steadier YouTube downloads: the audio comes in pieces, and a throttled connection is reopened instead of slowing everything down.*
-- **Windows, mise à jour plus propre** : les fichiers des anciennes versions sont maintenant effacés (144 Mo restaient sur le disque après un passage de la 1.1.1 à la 1.3.0).
-  *Windows, cleaner updates: files from older versions are now removed (144 MB were left behind when going from 1.1.1 to 1.3.0).*
-- **Windows, application ouverte** : une mise à jour silencieuse la ferme au lieu d'échouer. Attendez la fin d'une transcription en cours avant de mettre à jour.
-  *Windows, app still open: a silent update now closes it instead of failing. Let a running transcription finish before you update.*
-- **Messages d'erreur plus justes** : vidéo refusée par la plateforme, ou lien TikTok qui ne mène plus à une vidéo, au lieu de « vérifiez le lien ».
-  *Clearer errors: video refused by the platform, or a TikTok link that no longer leads to a video, instead of "check the link".*
+- **La vidéo à côté du texte** : YouTube, TikTok ou votre propre fichier se lisent dans l'application et la phrase prononcée est surlignée. Touchez une phrase pour y aller. *(Si TikTok refuse la lecture, le lien vers la vidéo reste.)*
+  *Video next to the text: YouTube, TikTok or your own file play inside the app and the spoken sentence is highlighted. Click a sentence to jump to it. (If TikTok refuses playback, the link to the video remains.)*
+- **Poser des questions à la suite** : l'IA répond avec l'horodatage du passage et se souvient des questions précédentes *(clé Groq gratuite)*.
+  *Ask follow-up questions: the AI answers with the timestamp of the passage and remembers your previous questions (free Groq key).*
+- **Texte au propre et extraits à publier** : ponctuation et parties remises en ordre ; meilleurs passages minutés, avec accroche et sous-titres *(clé Groq gratuite)*.
+  *Clean text and clips to post: punctuation and sections tidied up; the best passages with timings, a hook and subtitles (free Groq key).*
+- **Recherche dans l'historique**, et une transcription en cours reprend si la page est rechargée.
+  *Search your history, and a running transcription resumes if the page is reloaded.*
+- **Longues vidéos en darija** : beaucoup moins d'appels à Groq. S'il refuse un passage, les sous-titres de la vidéo ou le modèle local prennent le relais, et un message le dit.
+  *Long videos in Darija: far fewer Groq calls. If a passage is refused, the video's captions or the local model take over, and a message says so.*
+- **Citations vérifiées** : celles que l'IA n'a pas tirées du texte sont retirées.
+  *Checked quotes: any quote that is not in the transcript is removed.*
+- **Sous-titres mieux découpés** : deux lignes au plus par écran.
+  *Better subtitle splitting: two lines per screen at most.*
 
 ## ✨ Ce que fait l'application · What it does
 
@@ -39,7 +39,7 @@ Tout est inclus (moteur, ffmpeg, Whisper) : rien d'autre à installer. · Everyt
 - **Exports** Word, PDF, `.txt` `.md` `.srt` `.vtt` `.json`, vue horodatée, recherche dans le texte.
 - **Traduction** (15 langues) et **outils IA** : résumé, fiche et cartes de révision, quiz, chapitres, article… *(clé Groq gratuite)*.
 - **Historique** local, interface en **français, anglais et arabe**.
-- **Vie privée** : aucune statistique, aucun cookie, vos transcriptions restent sur votre ordinateur.
+- **Vie privée** : aucune statistique, vos transcriptions restent sur votre ordinateur ; les lecteurs YouTube et TikTok ne se chargent que si vous lancez la vidéo.
 
 <details>
 <summary><b>🚀 Premier lancement · First launch</b></summary>

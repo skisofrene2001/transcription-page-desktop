@@ -118,6 +118,7 @@
     const state = {
         data: null,
         sourceUrl: '',
+        localFile: null,      // application de bureau : fichier d'où vient la transcription, pour le réécouter
         platform: 'none',
         busy: false,
         layout: 'para',
@@ -210,8 +211,8 @@
     }
 
     function subTime(sec = 0, sep) {
-        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
-        const ms = Math.round((sec - Math.floor(sec)) * 1000);
+        const all = Math.round(sec * 1000), ms = all % 1000, whole = Math.floor(all / 1000);
+        const h = Math.floor(whole / 3600), m = Math.floor((whole % 3600) / 60), s = whole % 60;
         const pad = (n, l = 2) => String(n).padStart(l, '0');
         return `${pad(h)}:${pad(m)}:${pad(s)}${sep}${pad(ms, 3)}`;
     }
@@ -578,7 +579,8 @@
         refreshBusyLabel();
     }
 
-    function startProgress() {
+    // live : le serveur enverra l'avancement réel, l'animation du début ne prend donc pas d'avance
+    function startProgress(live = true) {
         const box = $('#progress');
         const fill = $('#progress-fill');
         const pct = $('#progress-pct');
@@ -598,9 +600,9 @@
         const set = (v) => { fill.style.transform = `scaleX(${v / 100})`; pct.textContent = `${Math.round(v)}%`; };
         set(p);
         const timer = setInterval(() => {
-            // Avance rapide au début, puis de plus en plus lente jusqu'à 94 %
-            p += Math.max(0.25, (94 - p) * 0.045 * (0.6 + Math.random()));
-            p = Math.min(p, 94);
+            // Avance rapide au début, puis de plus en plus lente
+            const top = live ? 18 : 94;
+            p = Math.min(top, p + Math.max(live ? 0.1 : 0.25, (top - p) * 0.045 * (0.6 + Math.random())));
             set(p);
             if (step < 3 && p > thresholds[step]) {
                 steps[step].classList.remove('active');
@@ -614,6 +616,8 @@
         // Avancement réel envoyé par le serveur (vidéos longues)
         const STAGES = { queued: 0, analyse: 0, download: 1, transcribe: 2, format: 3 };
         let real = false;
+        let roof = 0;            // jusqu'où avancer en attendant la prochaine nouvelle du serveur
+        let creep = 0;
         const goStep = (n) => {
             steps.forEach((s, i) => {
                 s.classList.toggle('done', i < n);
@@ -623,7 +627,11 @@
         };
         function update(info) {
             if (!info) return;
-            if (!real) { real = true; clearInterval(timer); }   // le serveur donne l'avancement réel
+            if (!real) {                                         // le serveur donne l'avancement réel
+                real = true;
+                clearInterval(timer);
+                creep = setInterval(() => { if (p < roof) { p += (roof - p) * 0.012; set(p); } }, 200);
+            }
             const title = $('#progress-title');
             if (info.status === 'queued') {
                 title.textContent = t('progress.queued', { n: info.position || 1 });
@@ -634,7 +642,9 @@
             const target = info.stage === 'transcribe' && typeof info.progress === 'number'
                 ? 20 + info.progress * 74
                 : ({ analyse: 6, download: 12, transcribe: 20, format: 96 })[info.stage];
+            roof = info.stage === 'transcribe' ? Math.min(93, target + 34) : ({ analyse: 11, download: 19, format: 98 })[info.stage];
             p = Math.max(p, target);
+            roof = Math.max(roof, Math.min(93, p + 4));
             set(p);
             const long = (info.duration || 0) > 600;
             title.textContent = long ? t('progress.long', { d: fmtDuration(info.duration) }) : t('progress.title');
@@ -643,6 +653,7 @@
 
         const finish = function finish(ok = true) {
             clearInterval(timer);
+            clearInterval(creep);
             return new Promise((resolve) => {
                 if (!ok) {
                     box.hidden = true;
@@ -684,7 +695,7 @@
 
     // Lance la transcription en tâche de fond et suit son avancement
     // (une requête courte toutes les 2 s : pas de coupure, même pour 1 h 30 de vidéo).
-    async function runJob(payload, onUpdate, endpoint = '/api/transcribe') {
+    async function runJob(payload, onUpdate, endpoint = '/api/transcribe', onStart = null) {
         const isFile = payload instanceof Blob;        // application de bureau : fichier de l'ordinateur
         const res = await fetch(`${API}${endpoint}`, {
             method: 'POST',
@@ -694,13 +705,20 @@
         if (!res.ok) throw await apiError(res);
         const first = await res.json();
         if (!first.job_id) return first;               // serveur ancien : résultat direct
+        if (onStart) onStart(first.job_id);
+        return followJob(first.job_id, onUpdate, endpoint);
+    }
+
+    async function followJob(id, onUpdate, endpoint = '/api/transcribe') {
         let fails = 0;
         const started = Date.now();
+        // L'IA répond souvent en 2 à 5 s : on demande plus souvent au début
+        const quick = endpoint === '/api/ai' ? 600 : 1200;
         for (;;) {
-            await sleep(Date.now() - started < 15000 ? 1200 : 2000);
+            await sleep(Date.now() - started < 12000 ? quick : 2000);
             let r;
             try {
-                r = await fetch(`${API}/api/job/${encodeURIComponent(first.job_id)}`, { cache: 'no-store' });
+                r = await fetch(`${API}/api/job/${encodeURIComponent(id)}`, { cache: 'no-store' });
             } catch (e) {
                 if (++fails > 15) throw e;              // ~30 s sans réseau : on abandonne
                 continue;
@@ -721,6 +739,19 @@
         }
     }
 
+    // Tâche en cours, retrouvée si la page est rechargée (un téléphone ferme souvent un onglet laissé derrière).
+    // Le serveur garde le résultat 15 min.
+    const JOB_KEY = 'tp_tache';
+    const jobMemo = {
+        set(v) { try { if (v) sessionStorage.setItem(JOB_KEY, JSON.stringify(v)); else sessionStorage.removeItem(JOB_KEY); } catch (e) { /* ignore */ } },
+        get() {
+            try {
+                const v = JSON.parse(sessionStorage.getItem(JOB_KEY) || 'null');
+                return v && v.id && v.url && Date.now() - v.at < 40 * 60 * 1000 ? v : null;
+            } catch (e) { return null; }
+        }
+    };
+
     // =====================================================================
     // Transcription
     // =====================================================================
@@ -739,17 +770,31 @@
         }
         fx('click');
         clearOmniError();
-        setBusy(true);
         track('transcribe_start', { platform: parsePlatform(url) });
+        const ask = {
+            url,
+            language: $('#select-language').value,
+            translate: false,
+            engine: $('#select-engine').value,
+            model: $('#select-model').value
+        };
+        const launch = (update) => runJob(ask, update, '/api/transcribe', (id) => jobMemo.set({ id, url, at: Date.now() }));
+        await showWhenReady(url, async (update) => {
+            try { return await launch(update); }
+            catch (e) {
+                // Serveur redémarré pendant le travail : la tâche n'existe plus, on la relance une fois
+                if (e.code !== 'job_not_found') throw e;
+                return launch(update);
+            }
+        });
+    }
+
+    async function showWhenReady(url, work, { resumed = false } = {}) {
+        setBusy(true);
         const finish = startProgress();
         try {
-            const data = await runJob({
-                url,
-                language: $('#select-language').value,
-                translate: false,
-                engine: $('#select-engine').value,
-                model: $('#select-model').value
-            }, finish.update);
+            const data = await work(finish.update);
+            jobMemo.set(null);
             await finish(true);
             showResult(data, url);
             saveHistory(data, url);
@@ -762,7 +807,9 @@
                 words: (data.stats && data.stats.word_count) || 0,
             });
         } catch (e) {
+            if (!(e instanceof TypeError)) jobMemo.set(null);       // réseau coupé : recharger la page reprendra la tâche
             await finish(false);
+            if (resumed && e.code === 'job_not_found') return;      // expirée : rien à signaler, le lien est dans le champ
             fx('error');
             const msg = errorMessage(e);
             track('transcribe_error', { platform: parsePlatform(url), reason: e.code || (e instanceof TypeError ? 'network' : 'unknown') });
@@ -770,6 +817,16 @@
         } finally {
             setBusy(false);
         }
+    }
+
+    function resumeJob() {
+        const job = jobMemo.get();
+        if (!job || window.TP_REDIRECTION || state.busy) return;
+        $('#url-input').value = job.url;
+        $('#btn-clear').hidden = false;
+        setPlatform(parsePlatform(job.url), { silent: true });
+        toast(t('toast.resumed'), 'info');
+        showWhenReady(job.url, (update) => followJob(job.id, update), { resumed: true });
     }
 
     // Application de bureau : fichier audio ou vidéo de l'ordinateur (traité par le serveur local).
@@ -788,7 +845,7 @@
             const data = await runJob(file, finish.update, `/api/desktop/file?${q}`);
             await finish(true);
             const url = `file:${file.name}`;
-            showResult(data, url);
+            showResult(data, url, file);
             saveHistory(data, url);
             fx('success');
             toast(t('toast.done'));
@@ -814,7 +871,7 @@
         $('#btn-clear').hidden = false;
         setPlatform(platform);
         setBusy(true);
-        const finish = startProgress();
+        const finish = startProgress(false);
         try {
             const [res] = await Promise.all([
                 fetch(`${API}/api/sample/${platform}?lang=${encodeURIComponent((document.documentElement.lang || 'fr').slice(0, 2))}`),
@@ -840,7 +897,10 @@
     // =====================================================================
     // Rendu du résultat
     // =====================================================================
-    function showResult(data, url) {
+    function showResult(data, url, localFile = null) {
+        closePlayer();
+        state.playerFailed = false;
+        state.localFile = localFile;
         state.data = data;
         state.original = data;
         state.translations = data.translations || {};
@@ -856,8 +916,11 @@
 
         // Avertissement éventuel du serveur
         const notice = $('#notice');
-        notice.hidden = !data.warning;
-        if (data.warning) $('#notice-text').textContent = data.warning;
+        // Reconnaissance vocale saturée : le visiteur sait d'où vient son texte, et quand réessayer
+        const spare = { captions: 'notice.captions', local: 'notice.local', 'captions-part': 'notice.part', 'local-part': 'notice.part' }[data.fallback];
+        const warning = data.warning || (spare ? t(spare) : '');
+        notice.hidden = !warning;
+        if (warning) $('#notice-text').textContent = warning;
 
         // Média
         const img = $('#media-img');
@@ -887,6 +950,10 @@
         const href = meta.webpage_url || (!isDemoUrl(url) && !isFile ? url : '');
         link.hidden = !href;
         if (href) link.href = href;
+
+        $('#media-play').hidden = !videoSource();
+        const tall = !!meta.vertical || platform === 'tiktok' || /\/shorts\//.test(url || '');
+        $('#result-grid').classList.toggle('tall', tall);
 
         // Statistiques
         const st = data.stats || {};
@@ -1020,9 +1087,31 @@
             box.innerHTML = `<p class="empty">${escapeHtml(t('sum.empty'))}</p>`;
             return;
         }
+        const times = lineTimes();
+        let i = 0;
         box.innerHTML = state.paragraphs.map((p) =>
-            `<p class="para">${p.map((l) => `<span class="line" data-raw="${escapeHtml(l)}">${escapeHtml(l)}</span>`).join(' ')}</p>`
+            `<p class="para">${p.map((l) => `<span class="line" data-s="${times[i++]}" data-raw="${escapeHtml(l)}">${escapeHtml(l)}</span>`).join(' ')}</p>`
         ).join('');
+        syncIndex();
+    }
+
+    // Début de chaque ligne affichée, d'après la place de ses caractères dans les segments horodatés
+    function lineTimes() {
+        const lines = state.paragraphs.flat();
+        const size = (x) => x.replace(/\s+/g, '').length;
+        const segs = (state.data.segments || []).map((s) => ({ ...s, n: size(clean(s.text)) })).filter((s) => s.n);
+        if (!segs.length) return lines.map(() => '');
+        const inSegs = segs.reduce((a, s) => a + s.n, 0);
+        const inLines = lines.reduce((a, l) => a + size(l), 0) || 1;
+        let k = 0, before = 0, seen = 0;
+        return lines.map((l) => {
+            const at = seen * inSegs / inLines;
+            seen += size(l);
+            while (k < segs.length - 1 && before + segs[k].n <= at + 0.5) before += segs[k++].n;
+            const s = segs[k], start = Number(s.start) || 0;
+            const end = s.end != null ? Number(s.end) : start + (s.duration || 0);
+            return (start + Math.max(0, end - start) * Math.min(1, Math.max(0, at - before) / s.n)).toFixed(2);
+        });
     }
 
     function renderSegments() {
@@ -1032,18 +1121,165 @@
             list.innerHTML = `<li class="empty">${escapeHtml(t('seg.empty'))}</li>`;
             return;
         }
-        const yt = state.data.platform === 'youtube' ? youtubeId(state.sourceUrl) : null;
         const bi = state.bilingual && state.view !== 'orig' && state.original
             ? (state.original.segments || []).filter((s) => clean(s.text)) : null;
         list.innerHTML = segs.map((s, i) => {
-            const ts = s.start_formatted || fmtTime(s.start);
-            const jump = yt ? `https://www.youtube.com/watch?v=${yt}&t=${Math.floor(s.start || 0)}s` : '';
-            const stamp = jump
-                ? `<a class="stamp" href="${jump}" target="_blank" rel="noopener" title="${escapeHtml(t('seg.jump', { t: ts }))}">${ts}</a>`
-                : `<span class="stamp">${ts}</span>`;
+            const stamp = timeTag('stamp', s.start || 0, s.start_formatted || fmtTime(s.start));
             const orig = bi && bi[i] ? `<span class="seg-orig" dir="auto">${escapeHtml(clean(bi[i].text))}</span>` : '';
-            return `<li class="seg" data-i="${i}">${stamp}<span class="seg-body"><span class="seg-text" dir="auto" data-raw="${escapeHtml(clean(s.text))}">${escapeHtml(clean(s.text))}</span>${orig}</span><button class="seg-copy" data-i18n-aria="btn.copy" aria-label="${escapeHtml(t('btn.copy'))}">${Icons.icon('copy')}</button></li>`;
+            return `<li class="seg" data-i="${i}" data-s="${Number(s.start) || 0}">${stamp}<span class="seg-body"><span class="seg-text" dir="auto" data-raw="${escapeHtml(clean(s.text))}">${escapeHtml(clean(s.text))}</span>${orig}</span><button class="seg-copy" data-i18n-aria="btn.copy" aria-label="${escapeHtml(t('btn.copy'))}">${Icons.icon('copy')}</button></li>`;
         }).join('');
+        syncIndex();
+    }
+
+    // =====================================================================
+    // Lecteur : la vidéo se lit dans la page et le texte suit la voix (player.js)
+    // =====================================================================
+    const player = { follow: true, own: false, lists: { text: null, segments: null }, active: { text: -1, segments: -1 } };
+
+    // Ce que l'on peut lire ici : YouTube et TikTok (lecteurs officiels), ou le fichier de l'ordinateur.
+    // Instagram et Facebook ne donnent pas la position de lecture : le lien « Ouvrir la vidéo » reste.
+    function videoSource() {
+        if (state.localFile) return state.playerFailed ? null : { kind: 'file', file: state.localFile };
+        const d = state.original;
+        if (!d || state.playerFailed || !state.sourceUrl || isDemoUrl(state.sourceUrl)) return null;
+        const meta = d.metadata || {};
+        if (d.platform === 'youtube') {
+            const id = youtubeId(state.sourceUrl) || (/^[\w-]{11}$/.test(meta.video_id || '') ? meta.video_id : null);
+            return id ? { kind: 'youtube', id } : null;
+        }
+        if (d.platform === 'tiktok') {
+            const m = `${meta.video_id || ''} ${meta.webpage_url || ''} ${state.sourceUrl}`.match(/(?:^|\/(?:video|v)\/)(\d{15,21})(?!\d)/);
+            return m ? { kind: 'tiktok', id: m[1] } : null;
+        }
+        return null;
+    }
+
+    // Horodatage : lit la vidéo ici si possible ; sinon lien YouTube, sinon simple texte
+    function timeTag(cls, sec, label) {
+        const src = videoSource();
+        const yt = state.original && state.original.platform === 'youtube' && !isDemoUrl(state.sourceUrl) ? youtubeId(state.sourceUrl) : null;
+        const at = `data-at="${Math.max(0, Number(sec) || 0)}"`;
+        const title = escapeHtml(t(src ? 'seg.play' : 'seg.jump', { t: label }));
+        if (yt) return `<a class="${cls}" ${at} href="https://www.youtube.com/watch?v=${yt}&t=${Math.floor(sec)}s" target="_blank" rel="noopener" title="${title}">${label}</a>`;
+        if (src) return `<button type="button" class="${cls}" ${at} title="${title}">${label}</button>`;
+        return `<span class="${cls}">${label}</span>`;
+    }
+
+    function playAt(start = 0, until = null) {
+        const src = videoSource();
+        if (!src) return false;
+        setFollow(true);
+        if (VideoPlayer.isOpen()) { VideoPlayer.seek(start, until); return true; }
+        const meta = (state.data && state.data.metadata) || {};
+        $('#result-grid').classList.add('playing');
+        $('#player-bar').hidden = false;
+        VideoPlayer.open($('#player'), src, {
+            start, until, title: t('player.title', { t: meta.title || t('txt.untitled') }),
+            onTime: syncText,
+            onError: () => {
+                state.playerFailed = true;
+                closePlayer();
+                $('#media-play').hidden = true;
+                renderSegments();
+                updateSearch();
+                toast(t(src.kind === 'file' ? 'player.fileError' : 'player.error'), 'info', 7000);
+                track('player_error', { platform: src.kind });
+            }
+        });
+        track('player_open', { platform: src.kind });
+        // Téléphone : le lecteur vient se coller sous la barre du haut, le texte défile dessous
+        const stage = $('#media-stage');
+        if (stage.getBoundingClientRect().top < 0) syncText(start);
+        return true;
+    }
+
+    function closePlayer() {
+        if (window.VideoPlayer) VideoPlayer.close();
+        $('#result-grid').classList.remove('playing');
+        $('#player-bar').hidden = true;
+        $$('#reading .now, #segments .now').forEach((el) => el.classList.remove('now'));
+        player.active = { text: -1, segments: -1 };
+    }
+
+    function setFollow(on) {
+        player.follow = on;
+        $('#player-follow').setAttribute('aria-pressed', String(on));
+    }
+
+    // Repères de temps des lignes affichées (refaits après chaque rendu)
+    function syncIndex() {
+        const read = (sel) => {
+            const els = $$(sel).filter((el) => el.dataset.s !== '');
+            return { els, at: els.map((el) => Number(el.dataset.s)) };
+        };
+        player.lists = { text: read('#reading .line'), segments: read('#segments .seg') };
+        player.active = { text: -1, segments: -1 };
+    }
+
+    function syncText(time) {
+        Object.keys(player.lists).forEach((name) => {
+            const list = player.lists[name];
+            if (!list || !list.at.length) return;
+            let lo = 0, hi = list.at.length - 1, i = -1;
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                if (list.at[mid] <= time + 0.1) { i = mid; lo = mid + 1; } else hi = mid - 1;
+            }
+            if (i === player.active[name]) return;
+            const old = list.els[player.active[name]];
+            if (old) old.classList.remove('now');
+            player.active[name] = i;
+            if (list.els[i]) {
+                list.els[i].classList.add('now');
+                if (name === state.tab && player.follow) keepInView(list.els[i]);
+            }
+        });
+    }
+
+    // Zone lisible : sous la barre du haut (et sous le lecteur collé, sur téléphone), au-dessus de la barre du bas
+    function readingZone() {
+        const stage = $('#media-stage').getBoundingClientRect();
+        const bar = $('#topbar').getBoundingClientRect().bottom;
+        const over = window.matchMedia('(max-width: 1020px)').matches && VideoPlayer.isOpen();
+        return { top: over ? Math.max(bar, stage.bottom) : bar, bottom: window.innerHeight - 84 };
+    }
+
+    function keepInView(el) {
+        const r = el.getBoundingClientRect(), z = readingZone(), h = z.bottom - z.top;
+        if (r.top >= z.top + 8 && r.bottom <= z.top + h * 0.72) return;
+        player.own = true;                        // ce défilement est le nôtre, pas celui du visiteur
+        clearTimeout(player.ownTimer);
+        player.ownTimer = setTimeout(() => { player.own = false; }, 900);
+        window.scrollBy({ top: r.top - (z.top + h * 0.22), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+
+    function bindPlayer() {
+        $('#media-play').addEventListener('click', () => { fx('click'); playAt(0); });
+        $('#player-close').addEventListener('click', () => { fx('click'); closePlayer(); $('#media-play').focus({ preventScroll: true }); });
+        $('#player-follow').addEventListener('click', () => {
+            fx('click');
+            setFollow(!player.follow);
+            const list = player.lists[state.tab], el = list && list.els[player.active[state.tab]];
+            if (player.follow && el) keepInView(el);
+        });
+        // Horodatages (transcription, chapitres, réponses de l'IA). Ctrl, Maj ou clic du milieu : nouvel onglet
+        $('#sheet').addEventListener('click', (e) => {
+            const tag = e.target.closest('[data-at]');
+            if (tag && !e.ctrlKey && !e.metaKey && !e.shiftKey && playAt(Number(tag.dataset.at))) { e.preventDefault(); return; }
+            // Vidéo ouverte : toucher une phrase y amène la vidéo (sauf si l'on sélectionne du texte)
+            const line = e.target.closest('#reading .line, #segments .seg-text');
+            const holder = line && line.closest('[data-s]');
+            if (holder && holder.dataset.s !== '' && VideoPlayer.isOpen() && getSelection().isCollapsed) playAt(Number(holder.dataset.s));
+        });
+        // Le visiteur part lire plus loin : le texte ne le ramène plus de force
+        const left = () => {
+            if (!VideoPlayer.isOpen() || !player.follow || player.own) return;
+            const list = player.lists[state.tab], el = list && list.els[player.active[state.tab]];
+            if (!el) return;
+            const r = el.getBoundingClientRect(), z = readingZone();
+            if (r.bottom < z.top || r.top > z.bottom) setFollow(false);
+        };
+        ['wheel', 'touchmove'].forEach((n) => window.addEventListener(n, () => { player.own = false; setTimeout(left, 250); }, { passive: true }));
     }
 
     function renderSubs() {
@@ -1150,7 +1386,7 @@
     // =====================================================================
     // Exploiter : outils IA sur la transcription
     // =====================================================================
-    const AI_ICONS = { summary: 'spark', study: 'graduation', quiz: 'help', cards: 'cards', explain: 'bulb', outline: 'outline',
+    const AI_ICONS = { clean: 'text', clips: 'scissors', summary: 'spark', study: 'graduation', quiz: 'help', cards: 'cards', explain: 'bulb', outline: 'outline',
         chapters: 'clock', steps: 'steps', quotes: 'quote', article: 'pen', social: 'share', ask: 'chat' };
     const EXT_AI = {
         chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/', q: 'https://chatgpt.com/?q=' },
@@ -1165,13 +1401,12 @@
     };
     const usage = USAGE[document.body.dataset.usage] || null;
 
-    const aiKey = (action, lang, q = '') => `${action}|${lang}|${q.trim().toLowerCase()}`;
-    let aiCurrent = null;          // { action, lang, question, key }
+    // Le texte au propre reste dans la langue de la vidéo : un seul exemplaire, quelle que soit la langue choisie
+    const aiKey = (action, lang) => `${action}|${action === 'clean' ? 'orig' : lang}|`;
+    let aiCurrent = null;          // { action, lang, key }
     let aiRunning = null;          // clé de l'outil en cours
 
-    function aiLabel(action) {
-        return action === 'ask' ? t('ai.ask.t') : t(`ai.${action}.t`);
-    }
+    const aiLabel = (action) => t(`ai.${action}.t`);
 
     function aiSegments() {
         // Toujours le texte d'origine : l'IA comprend toutes les langues, la langue du résultat est choisie à part
@@ -1189,7 +1424,30 @@
         return base.ai;
     }
 
-    const aiCacheKey = (key) => key;
+    // Conversation sur la vidéo : [{ q, a, next }], gardée avec la transcription
+    function chatLog() {
+        const base = state.original;
+        if (!base) return [];
+        base.chat = Array.isArray(base.chat) ? base.chat : [];
+        return base.chat;
+    }
+
+    function aiResultOf(cur) {
+        if (!cur) return null;
+        if (cur.action === 'ask') return chatLog().length ? { format: 'chat', content: chatLog() } : null;
+        return aiStore()[cur.key] || null;
+    }
+
+    // Une longue vidéo n'est lue qu'une fois : les notes prises par le premier outil servent aux suivants
+    async function askAi(action, lang, extra, onUpdate) {
+        const base = state.original;
+        const meta = base.metadata || {};
+        const notes = (base.notes || {})[lang] || '';
+        const { notes: fresh, ...res } = await runJob({ segments: aiSegments(), action, lang, title: meta.title || '', notes, ...extra },
+            onUpdate, '/api/ai');
+        if (fresh) base.notes = { ...(base.notes || {}), [lang]: fresh };
+        return res;
+    }
 
     function defaultAiLang() {
         const ui = I18N.lang;
@@ -1201,6 +1459,7 @@
         $('#ai-home').hidden = false;
         $('#ai-result').hidden = true;
         $('#ai-question').value = '';
+        $('#chat-input').value = '';
         const sel = $('#ai-lang');
         sel.value = I18N.storage.get('tp_ai_lang') || defaultAiLang();
         if (!sel.value) sel.value = defaultAiLang();
@@ -1211,22 +1470,18 @@
         const store = aiStore();
         const lang = $('#ai-lang').value;
         $$('#ai-grid .ai-card').forEach((c) => {
-            c.classList.toggle('done', !!store[aiCacheKey(aiKey(c.dataset.ai, lang))]);
+            c.classList.toggle('done', !!store[aiKey(c.dataset.ai, lang)]);
             const sug = usage && usage.card === c.dataset.ai;
             c.classList.toggle('suggested', !!sug);
             if (sug) c.querySelector('.ai-card-t').dataset.badge = t('ai.suggested');
         });
         $('#ai-ext').classList.toggle('suggested', !!(usage && usage.ext));
+        $('#ai-resume').hidden = !chatLog().length;
     }
 
     // --- Markdown simple et sûr (le texte est échappé avant toute mise en forme)
     function tsLink(time) {
-        const yt = state.data && state.data.platform === 'youtube' ? youtubeId(state.sourceUrl) : null;
-        const parts = time.split(':').map(Number);
-        const sec = parts.reduce((a, n) => a * 60 + n, 0);
-        return yt
-            ? `<a class="ts" href="https://www.youtube.com/watch?v=${yt}&t=${sec}s" target="_blank" rel="noopener">${time}</a>`
-            : `<span class="ts">${time}</span>`;
+        return timeTag('ts', time.split(':').map(Number).reduce((a, n) => a * 60 + n, 0), time);
     }
 
     function mdInline(s) {
@@ -1235,7 +1490,7 @@
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>')
             .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/(<\/a>|<\/span>)\s+([.,;:)])/g, '$1$2');
+            .replace(/(<\/a>|<\/span>|<\/button>)\s+([.,;:)])/g, '$1$2');
     }
 
     function renderMarkdown(md) {
@@ -1313,11 +1568,15 @@
             }));
         });
         const again = box.querySelector('#quiz-again');
-        if (again) again.addEventListener('click', () => { showAiResult(aiCurrent, aiStore()[aiCacheKey(aiCurrent.key)]); });
+        if (again) again.addEventListener('click', () => { showAiResult(aiCurrent, aiResultOf(aiCurrent)); });
     }
 
     function aiAsText(res) {
         if (!res) return '';
+        if (res.format === 'chat') return res.content.map((x) => `## ${x.q}\n\n${x.a}`).join('\n\n');
+        if (res.format === 'clips') {
+            return res.content.map((c, i) => `${i + 1}. ${c.title}\n   ${clipRange(c)}${c.hook ? `\n   ${t('clip.hook')} : ${c.hook}` : ''}${c.why ? `\n   ${c.why}` : ''}\n\n   ${c.text}`).join('\n\n');
+        }
         if (res.format === 'quiz') {
             return res.content.map((q, i) => `${i + 1}. ${q.q}\n` + q.choices.map((c, j) => `   ${'ABCD'[j]}) ${c}`).join('\n')
                 + `\n   → ${'ABCD'[q.answer]}${q.explain ? ` — ${q.explain}` : ''}`).join('\n\n');
@@ -1329,6 +1588,52 @@
     function renderCards(cards) {
         return `<p class="fcards-hint">${escapeHtml(t('ai.cardsHint'))}</p><div class="fcards">${cards.map((c) =>
             `<details class="fcard"><summary dir="auto">${mdInline(c.front)}</summary><p dir="auto">${mdInline(c.back)}</p></details>`).join('')}</div>`;
+    }
+
+    // --- Extraits à publier
+    function clipRange(c) {
+        return t('clip.range', { a: fmtTime(c.start), b: fmtTime(c.end), d: Math.round(c.end - c.start) });
+    }
+
+    function renderClips(clips) {
+        const canPlay = !!videoSource();
+        return `<ol class="clips">${clips.map((c, i) => `<li class="clip">
+            <h4 dir="auto">${escapeHtml(c.title)}</h4>
+            <p class="clip-time">${escapeHtml(clipRange(c))}</p>
+            ${c.hook ? `<p class="clip-hook"><span>${escapeHtml(t('clip.hook'))}</span> <bdi>${escapeHtml(c.hook)}</bdi></p>` : ''}
+            ${c.why ? `<p class="clip-why" dir="auto">${escapeHtml(c.why)}</p>` : ''}
+            <details><summary>${escapeHtml(t('clip.text'))}</summary><p dir="auto">${escapeHtml(c.text)}</p></details>
+            <div class="clip-actions">
+                ${canPlay ? `<button type="button" class="ai-mini" data-clip-play="${i}"><span class="ico ico-sm" data-icon="play"></span><span>${escapeHtml(t('clip.play'))}</span></button>` : ''}
+                <button type="button" class="ai-mini" data-clip-srt="${i}"><span class="ico ico-sm" data-icon="download"></span><span dir="auto">${escapeHtml(t('clip.srt'))}</span></button>
+            </div></li>`).join('')}</ol>`;
+    }
+
+    // Sous-titres du seul extrait, minutés depuis son début, dans la langue affichée
+    function clipSrt(c) {
+        const sec = (x) => x.split(/[:,]/).map(Number).reduce((a, n, i) => (i === 3 ? a + n / 1000 : a * 60 + n), 0);
+        const cues = buildSubs('srt').split(/\r?\n\r?\n/).map((b) => {
+            const m = b.match(/(\d{2}:\d{2}:\d{2},\d{3}) --> (\d{2}:\d{2}:\d{2},\d{3})\r?\n([\s\S]+)/);
+            return m && { a: sec(m[1]), b: sec(m[2]), text: m[3].trim() };
+        }).filter((x) => x && x.b > c.start + 0.2 && x.a < c.end - 0.2);
+        return cues.map((x, i) => `${i + 1}\n${subTime(Math.max(0, x.a - c.start), ',')} --> ${subTime(Math.min(c.end, x.b) - c.start, ',')}\n${x.text}\n`).join('\n');
+    }
+
+    function bindClips(box, clips) {
+        box.querySelectorAll('[data-clip-play]').forEach((b) => b.addEventListener('click', () => {
+            const c = clips[+b.dataset.clipPlay];
+            fx('click');
+            playAt(c.start, c.end);
+        }));
+        box.querySelectorAll('[data-clip-srt]').forEach((b) => b.addEventListener('click', () => {
+            const c = clips[+b.dataset.clipSrt];
+            const srt = clipSrt(c);
+            if (!srt) { toast(t('seg.empty'), 'info'); return; }
+            saveBlob(new Blob([srt], { type: 'application/x-subrip;charset=utf-8' }), `${slug(c.title)}.srt`);
+            fx('success');
+            toast(t('toast.exported', { f: '.SRT' }));
+            track('clip_srt', {});
+        }));
     }
 
     // Titre, auteur et adresse de la vidéo en tête des documents Word et PDF
@@ -1344,6 +1649,12 @@
             return res.content.flatMap((q, i) => [{ t: 'h3', text: `${i + 1}. ${q.q}` },
                 ...q.choices.map((c, j) => ({ t: 'p', text: `${'ABCD'[j]}) ${c}` })),
                 { t: 'quote', text: `→ ${'ABCD'[q.answer]}${q.explain ? `. ${q.explain}` : ''}` }]);
+        }
+        if (res.format === 'chat') return res.content.flatMap((x) => [{ t: 'h2', text: x.q }, ...TPExport.fromMarkdown(x.a)]);
+        if (res.format === 'clips') {
+            return res.content.flatMap((c, i) => [{ t: 'h2', text: `${i + 1}. ${c.title}` }, { t: 'meta', text: clipRange(c) },
+                ...(c.hook ? [{ t: 'p', text: `${t('clip.hook')} : ${c.hook}` }] : []), ...(c.why ? [{ t: 'p', text: c.why }] : []),
+                { t: 'quote', text: c.text }]);
         }
         return TPExport.fromMarkdown(res.content);
     }
@@ -1367,20 +1678,20 @@
     }
 
     function aiExport(format) {
-        const res = aiCurrent && aiStore()[aiCacheKey(aiCurrent.key)];
+        const res = aiResultOf(aiCurrent);
         if (!res) return;
-        const { action, question } = aiCurrent;
+        const { action } = aiCurrent;
         const meta = (state.data && state.data.metadata) || {};
         const title = meta.title || t('txt.untitled');
         const heading = `${aiLabel(action)} — ${title}`;
         const name = `${slug(title)}_${action}`;
         track('ai_download', { action, format });
-        const blocks = () => [...docHead(heading), ...(question ? [{ t: 'quote', text: question }] : []), ...aiBlocks(res)];
+        const blocks = () => [...docHead(heading), ...aiBlocks(res)];
         if (format === 'pdf') { TPExport.print(blocks(), name); return; }
         if (format === 'docx') saveBlob(TPExport.docx(blocks()), `${name}.docx`);
         else if (format === 'anki') saveBlob(new Blob([TPExport.anki(aiCardsFor(res), title)], { type: 'text/plain;charset=utf-8' }), `${name}_anki.txt`);
         else {
-            const head = `# ${heading}\n\n` + (question ? `> ${question}\n\n` : '')
+            const head = `# ${heading}\n\n`
                 + (state.sourceUrl && !isDemoUrl(state.sourceUrl) ? `${t('md.source')} : ${state.sourceUrl}\n\n` : '');
             saveBlob(new Blob(['\ufeff' + head + aiAsText(res) + '\n'], { type: 'text/markdown;charset=utf-8' }), `${name}.md`);
         }
@@ -1400,6 +1711,9 @@
         } else if (res.format === 'quiz') {
             body.innerHTML = renderQuiz(res.content);
             bindQuiz(body, res.content);
+        } else if (res.format === 'clips') {
+            body.innerHTML = renderClips(res.content);
+            bindClips(body, res.content);
         } else if (cur.action === 'chapters') {
             body.innerHTML = renderChapters(res.content);
         } else {
@@ -1417,9 +1731,7 @@
         $('#ai-result').hidden = false;
         $('#ai-result-ico').innerHTML = Icons.icon(AI_ICONS[cur.action] || 'spark');
         $('#ai-result-title').textContent = aiLabel(cur.action);
-        const q = $('#ai-result-q');
-        q.hidden = cur.action !== 'ask';
-        q.textContent = cur.action === 'ask' ? `« ${cur.question} »` : '';
+        $('#chat-form').hidden = $('#chat-next').hidden = cur.action !== 'ask';
         // Les onglets restent visibles (la marge de défilement tient compte de la barre du haut)
         const wrap = $('.sheet-wrap');
         if (wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -1438,34 +1750,35 @@
         }
     }
 
-    async function runAi(action, question = '', { force = false } = {}) {
+    function lockAiActions(on) {
+        $$('#ai-copy, #ai-redo, [data-ai-export]').forEach((b) => { b.disabled = on; });
+    }
+
+    async function runAi(action, { force = false } = {}) {
         if (!state.original) return;
+        const base = state.original;
         const lang = $('#ai-lang').value || defaultAiLang();
-        const key = aiKey(action, lang, question);
-        const cur = { action, lang, question, key };
+        const cur = { action, lang, key: aiKey(action, lang) };
         aiCurrent = cur;
         selectTab('ai', { silent: true });
         openAiResult(cur);
-        const store = aiStore();
-        const cached = store[aiCacheKey(key)];
+        const cached = aiResultOf(cur);
         if (cached && !force) { showAiResult(cur, cached); return; }
         if (aiRunning) { toast(t('ai.busy'), 'info'); return; }
 
-        aiRunning = key;
+        aiRunning = cur.key;
         $('#ai-body').innerHTML = '';
         $('#ai-note').hidden = true;
         $('#ai-loading').hidden = false;
-        $$('#ai-copy, #ai-redo, [data-ai-export]').forEach((b) => { b.disabled = true; });
+        lockAiActions(true);
         $('[data-ai-export="anki"]').hidden = true;
         setAiLoading(null);
         fx('click');
         track('ai_start', { action, language: lang });
         try {
-            const meta = (state.data && state.data.metadata) || {};
-            const res = await runJob({ segments: aiSegments(), action, lang, question, title: meta.title || '' },
-                (info) => { if (aiCurrent === cur) setAiLoading(info); }, '/api/ai');
-            store[key] = res;
-            if (state.history.some((h) => h.data === state.original)) persistHistory();
+            const res = await askAi(action, lang, {}, (info) => { if (aiCurrent === cur) setAiLoading(info); });
+            base.ai = { ...(base.ai || {}), [cur.key]: res };
+            if (state.history.some((h) => h.data === base)) persistHistory();
             markAiCards();
             if (aiCurrent === cur) showAiResult(cur, res);
             fx('success');
@@ -1482,6 +1795,90 @@
         } finally {
             aiRunning = null;
         }
+    }
+
+    // --- Conversation avec la vidéo
+    function openChat() {
+        const cur = { action: 'ask', lang: $('#ai-lang').value || defaultAiLang(), key: 'ask' };
+        aiCurrent = cur;
+        selectTab('ai', { silent: true });
+        openAiResult(cur);
+        $('#ai-loading').hidden = true;
+        $('[data-ai-export="anki"]').hidden = true;
+        renderChat();
+        return cur;
+    }
+
+    // pending : question en cours ; error : message d'échec pour cette question
+    function renderChat({ pending = '', error = '' } = {}) {
+        const log = chatLog();
+        const item = (q, inner) => `<li class="chat-item"><h4 class="chat-q" dir="auto">${escapeHtml(q)}</h4>${inner}</li>`;
+        const wait = `<p class="chat-wait" role="status"><span class="ai-spinner" aria-hidden="true"></span><span id="chat-wait-text">${escapeHtml(t('ai.searching'))}</span></p>`;
+        const failed = `<p class="empty" role="alert">${escapeHtml(error)}</p><button type="button" class="ai-mini" id="chat-retry"><span class="ico ico-sm" data-icon="refresh"></span><span>${escapeHtml(t('ai.retry'))}</span></button>`;
+        const body = $('#ai-body');
+        body.setAttribute('dir', 'auto');
+        body.innerHTML = `<ol class="chat">${log.map((x) => item(x.q, `<div class="chat-a" dir="auto">${renderMarkdown(x.a)}</div>`)).join('')}${pending ? item(pending, error ? failed : wait) : ''}</ol>`;
+        Icons.hydrate(body);
+        const retry = $('#chat-retry');
+        if (retry) retry.addEventListener('click', () => ask(pending));
+        // Suites proposées par la dernière réponse
+        const next = $('#chat-next');
+        const ideas = pending ? [] : ((log[log.length - 1] || {}).next || []);
+        next.innerHTML = ideas.map((x) => `<button type="button" class="chip" dir="auto">${escapeHtml(x)}</button>`).join('');
+        next.hidden = !ideas.length;
+        next.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => ask(b.textContent)));
+        $('#ai-note').hidden = !log.length;
+        lockAiActions(!log.length || (!!pending && !error));
+        return body.querySelector('.chat-item:last-child');
+    }
+
+    async function ask(question) {
+        if (!state.original) return;
+        question = question.trim();
+        if (question.length < 3) { toast(t('ai.askEmpty'), 'info'); return; }
+        if (aiRunning) { toast(t('ai.busy'), 'info'); return; }
+        const base = state.original;
+        const cur = openChat();
+        aiRunning = cur.key;
+        const show = (opts) => {
+            const last = renderChat(opts);
+            if (last) keepQuestionVisible(last);
+        };
+        $('#ai-question').value = '';
+        $('#chat-input').value = '';
+        show({ pending: question });
+        fx('click');
+        track('ai_start', { action: 'ask', language: cur.lang });
+        const here = () => aiCurrent && aiCurrent.action === 'ask' && state.original === base;
+        try {
+            const history = chatLog().slice(-3).map((x) => ({ q: x.q, a: x.a }));
+            const res = await askAi('ask', cur.lang, { question, history }, (info) => {
+                const el = $('#chat-wait-text');
+                if (!el || !here()) return;
+                el.textContent = info.status === 'queued' ? t('ai.queued')
+                    : info.stage === 'write' ? t('ai.writing')
+                        : info.progress ? t('ai.reading', { p: `${Math.round(info.progress * 100)} %` }) : t('ai.searching');
+            });
+            base.chat = [...(base.chat || []), { q: question, a: res.content, next: res.suggestions || [] }].slice(-40);
+            if (state.history.some((h) => h.data === base)) persistHistory();
+            if (here()) show();
+            markAiCards();
+            fx('success');
+            track('ai_success', { action: 'ask', language: cur.lang });
+        } catch (e) {
+            fx('error');
+            if (here()) show({ pending: question, error: errorMessage(e) });
+            track('ai_error', { action: 'ask', reason: e.code || 'unknown' });
+        } finally {
+            aiRunning = null;
+        }
+    }
+
+    // La question reste en haut de l'écran, sa réponse se lit dessous
+    function keepQuestionVisible(el) {
+        const r = el.getBoundingClientRect(), top = readingZone().top;
+        if (r.top >= top + 8 && r.bottom <= window.innerHeight - 150) return;
+        window.scrollBy({ top: r.top - top - 20, behavior: reduceMotion ? 'auto' : 'smooth' });
     }
 
     // --- Continuer dans ChatGPT, Claude, Gemini, Copilot
@@ -1524,6 +1921,14 @@
         $$('#quick [data-quick]').forEach((b) => b.addEventListener('click', (e) => {
             const what = b.dataset.quick;
             track('quick_action', { action: what });
+            if (what === 'ask') {
+                if (chatLog().length) { openChat(); $('#chat-input').focus(); return; }
+                selectTab('ai');
+                if (!$('#ai-result').hidden) $('#ai-back').click();
+                $('#ai-question').focus({ preventScroll: true });
+                $('.sheet-wrap').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                return;
+            }
             if (what !== 'translate') { runAi(what); return; }
             const mode = quickTranslateMode();
             if (mode === 'orig') translateTo('orig');
@@ -1551,10 +1956,13 @@
         });
         $('#ai-ask').addEventListener('submit', (e) => {
             e.preventDefault();
-            const q = $('#ai-question').value.trim();
-            if (q.length < 3) { $('#ai-question').focus(); toast(t('ai.askEmpty'), 'info'); return; }
-            runAi('ask', q);
+            const input = $('#ai-question');
+            if (input.value.trim().length < 3) input.focus();
+            ask(input.value);
         });
+        $('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('#chat-input').value); });
+        $$('#ai-starters [data-ask]').forEach((b) => b.addEventListener('click', () => ask(t(b.dataset.ask))));
+        $('#ai-resume').addEventListener('click', () => { fx('click'); openChat(); });
         $('#ai-lang').addEventListener('change', () => { I18N.storage.set('tp_ai_lang', $('#ai-lang').value); markAiCards(); });
         $('#ai-back').addEventListener('click', () => {
             fx('click');
@@ -1564,9 +1972,16 @@
             markAiCards();
             if (hasGsap() && !reduceMotion) gsap.fromTo('#ai-home', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' });
         });
-        $('#ai-redo').addEventListener('click', () => { if (aiCurrent) runAi(aiCurrent.action, aiCurrent.question, { force: true }); });
+        $('#ai-redo').addEventListener('click', () => {
+            if (!aiCurrent) return;
+            if (aiCurrent.action !== 'ask') { runAi(aiCurrent.action, { force: true }); return; }
+            // Conversation : seule la dernière réponse est refaite
+            if (aiRunning) { toast(t('ai.busy'), 'info'); return; }
+            const last = chatLog().pop();
+            if (last) ask(last.q);
+        });
         $('#ai-copy').addEventListener('click', async () => {
-            const res = aiCurrent && aiStore()[aiCacheKey(aiCurrent.key)];
+            const res = aiResultOf(aiCurrent);
             if (!res) return;
             if (await copyText(aiAsText(res))) {
                 fx('success');
@@ -1620,6 +2035,8 @@
             b.setAttribute('aria-selected', on);
         });
         $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+        const now = player.lists[name] && player.lists[name].els[player.active[name]];
+        if (now && player.follow && window.VideoPlayer && VideoPlayer.isOpen()) requestAnimationFrame(() => keepInView(now));
         $('#sheet').dataset.tab = name;
         moveTabInk();
         if (!silent) {
@@ -1671,7 +2088,7 @@
         });
 
         // Recherche
-        $('#search-input').addEventListener('input', updateSearch);
+        $('#search-input').addEventListener('input', () => updateSearch());
 
         // Copie
         $('#btn-copy').addEventListener('click', () => doCopy(state.tab === 'segments' ? 'ts' : state.layout === 'lines' ? 'lines' : 'text'));
@@ -1731,7 +2148,7 @@
         return out + escapeHtml(raw.slice(last));
     }
 
-    function updateSearch() {
+    function updateSearch({ jump = true } = {}) {
         const q = $('#search-input').value.trim();
         const counter = $('#search-count');
         const re = q ? new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'giu') : null;
@@ -1756,7 +2173,7 @@
         counter.textContent = q ? (hits ? t('search.count', { n: hits }) : t('search.none')) : '';
         counter.classList.toggle('none', !!q && !hits);
         const first = $('#reading mark');
-        if (first && state.tab === 'text') first.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (first && jump && state.tab === 'text') first.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     async function doCopy(kind) {
@@ -1812,8 +2229,6 @@
             const store = (state.original && state.original.ai) || {};
             const aiSum = Object.keys(store).filter((k) => k.startsWith('summary|')).map((k) => store[k])[0];
             if (aiSum) lines.push(aiSum.content.replace(/^## /gm, '### '), '');
-            else if (d.summary) lines.push(`## ${t('sum.brief')}`, '', d.summary, '');
-            if (!aiSum && (d.key_takeaways || []).length) lines.push(`## ${t('sum.points')}`, '', ...d.key_takeaways.map((k) => `- ${k}`), '');
             lines.push(`## ${t('md.transcript')}`, '', formatText(state.layout === 'lines' ? 'lines' : 'para').replace(/([^\n])\n(?!\n)/g, '$1  \n'), '');
             content = lines.join('\n');
             mime = 'text/markdown';
@@ -1821,7 +2236,8 @@
             content = buildSubs(format);
             if (format === 'vtt') mime = 'text/vtt';
         } else if (format === 'json') {
-            content = JSON.stringify({ ...d, transcript_formatted: formatText('para'), paragraphs: state.paragraphs }, null, 2);
+            const { chat: _c, notes: _n, ...fields } = d;
+            content = JSON.stringify({ ...fields, transcript_formatted: formatText('para'), paragraphs: state.paragraphs }, null, 2);
             mime = 'application/json';
         }
 
@@ -2039,6 +2455,28 @@
         track('history_import', { count: added });
     }
 
+    // Recherche sans tenir compte des accents, des voyelles arabes ni des variantes d'alef
+    const fold = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ـ/g, '');
+    const folded = new WeakMap();
+    function foldedText(data) {
+        if (!folded.has(data)) {
+            const m = data.metadata || {};
+            const text = data.transcript || (data.segments || []).map((x) => x.text).join(' ');
+            folded.set(data, { head: fold(`${m.title || ''} ${m.author || ''}`), body: fold(text), raw: text });
+        }
+        return folded.get(data);
+    }
+
+    // Quelques mots autour du passage trouvé
+    function historySnippet(data, q) {
+        const f = foldedText(data), i = f.body.indexOf(q);
+        if (i < 0) return '';
+        const at = Math.round(i * f.raw.length / (f.body.length || 1));      // les accents retirés décalent à peine
+        const from = Math.max(0, at - 40);
+        const piece = clean(f.raw.slice(from, at + q.length + 60));
+        return `${from ? '… ' : ''}${piece} …`;
+    }
+
     function renderHistory() {
         const list = $('#history-list');
         const count = $('#history-count');
@@ -2050,20 +2488,34 @@
         if (exp) exp.disabled = !state.history.length;
         const clr = $('#btn-history-clear');
         if (clr) clr.hidden = !state.history.length;
+        const q = fold(clean($('#history-search').value));
+        $('#history-find').hidden = state.history.length < 4 && !q;
         if (!state.history.length) {
             list.innerHTML = `<div class="drawer-empty"><span class="ico" data-icon="history"></span><p>${escapeHtml(t('history.empty'))}</p></div>`;
             Icons.hydrate(list);
             return;
         }
         const df = new Intl.DateTimeFormat(I18N.meta.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-        list.innerHTML = state.history.map((h, i) => {
+        const found = state.history.map((h, i) => ({ h, i })).filter(({ h }) => {
+            if (!q) return true;
+            const f = foldedText(h.data);
+            return f.head.includes(q) || f.body.includes(q);
+        });
+        if (!found.length) {
+            list.innerHTML = `<div class="drawer-empty"><span class="ico" data-icon="search"></span><p>${escapeHtml(t('history.noMatch', { q: clean($('#history-search').value) }))}</p></div>`;
+            Icons.hydrate(list);
+            return;
+        }
+        list.innerHTML = found.map(({ h, i }) => {
             const m = h.data.metadata || {};
             const p = h.data.platform || 'unknown';
+            const bit = q ? historySnippet(h.data, q) : '';
             return `<div class="h-item" data-i="${i}" role="button" tabindex="0">
                 <span class="h-thumb">${m.thumbnail ? `<img src="${escapeHtml(m.thumbnail)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="h-logo">${Icons.logo(p)}</span></span>
                 <span class="h-body">
                     <span class="h-title" dir="auto">${escapeHtml(m.title || t('txt.untitled'))}</span>
                     <span class="h-meta">${escapeHtml(p === 'file' ? t('media.file') : PLATFORM_NAMES[p] || p)}<span class="sep"></span>${escapeHtml(df.format(new Date(h.at)))}</span>
+                    ${bit ? `<span class="h-bit" dir="auto">${escapeHtml(bit)}</span>` : ''}
                 </span>
                 <button class="h-del" data-del="${i}" aria-label="${escapeHtml(t('history.clear'))}">${Icons.icon('trash')}</button>
             </div>`;
@@ -2138,9 +2590,16 @@
             $('#btn-clear').hidden = !link;
             setPlatform(h.data.platform || parsePlatform(h.url), { silent: true });
             scheduleLanguages(0);
+            const words = clean($('#history-search').value);
             showResult(h.data, h.url);
+            if (words && foldedText(h.data).body.includes(fold(words))) {      // les mots cherchés sont surlignés dans le texte
+                $('#search-input').value = words;
+                updateSearch({ jump: false });
+            }
             fx('click');
         };
+        let typing = 0;
+        $('#history-search').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(renderHistory, 120); });
         list.addEventListener('click', (e) => {
             const del = e.target.closest('[data-del]');
             if (del) {
@@ -2223,9 +2682,11 @@
         bindMenus();
         bindHistory();
         bindAi();
+        bindPlayer();
         bindMisc();
         intro();
         receiveShared();
+        resumeJob();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

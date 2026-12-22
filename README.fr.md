@@ -2,7 +2,7 @@
 
 Transformez une vidéo **YouTube, Instagram, TikTok ou Facebook**, ou **un fichier audio ou vidéo de votre ordinateur**, en texte.
 Même outil que [transcription.page](https://transcription.page), en application **Windows, macOS et Linux** :
-transcription, traduction, résumé, quiz, cartes de révision, exports Word, PDF, Anki, `.txt` `.md` `.srt` `.vtt` `.json`, historique local.
+transcription, lecture de la vidéo à côté du texte, traduction, résumé, questions sur la vidéo, quiz, cartes de révision, exports Word, PDF, Anki, `.txt` `.md` `.srt` `.vtt` `.json`, historique local.
 
 [English](README.md) · **Français**
 
@@ -72,7 +72,7 @@ Si une transcription est pleine d'erreurs, cherchez d'abord du côté du bruit d
 
 ## Vie privée
 
-- Aucune statistique, aucun cookie, aucun compte. L'historique reste dans l'application.
+- Aucune statistique, aucun compte, aucun cookie de l'application. Le lecteur YouTube ou TikTok ne se charge que si vous lancez la vidéo, et suit alors les règles de la plateforme. L'historique reste dans l'application.
 - Les vidéos sont téléchargées directement depuis YouTube/Instagram/TikTok/Facebook par votre ordinateur.
 - Au démarrage, l'application lit la page publique des versions sur GitHub pour signaler une mise à jour. `TP_NO_UPDATE_CHECK=1` désactive cette lecture.
 - Données : `%APPDATA%\transcription.page` (Windows), `~/Library/Application Support/transcription.page` (macOS), `~/.config/transcription.page` (Linux). Journal : `app.log`.

@@ -67,11 +67,11 @@ long = np.full(16000 * 60 * 30, .1, np.float32)
 for variete, maxi in (("msa", 4), ("other", 4), ("darija", 40)):
     appels.clear()
     e._groq_times.clear()
-    e._groq_slot = lambda: None
+    e._groq_slot = lambda models: models[0]
     with tempfile.TemporaryDirectory() as d:
         segs = e.transcribe_with_groq(long, d, "ar", False, "gsk_essai", None, {}, variete)
     assert len(appels) <= maxi, (variete, len(appels))
     assert [x["start"] for x in segs] == sorted(x["start"] for x in segs) and len(segs) == len(appels)
     if variete == "darija":
-        assert len(appels) >= 30, "la darija doit garder des morceaux d'une minute au plus"
+        assert len(appels) >= 20, "la darija doit garder des morceaux de 90 s au plus"
 print("ok      quota Groq")
